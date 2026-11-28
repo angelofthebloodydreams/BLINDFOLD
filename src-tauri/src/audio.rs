@@ -1,4 +1,4 @@
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, MixerDeviceSink, Player, Source};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
@@ -16,7 +16,15 @@ pub struct Track {
     duration: Option<f64>,
 }
 #[derive(Serialize)]
+pub struct OutputFormat {
+    hz: u32,
+    channels: u16,
+    samples: String,
+}
+#[derive(Serialize)]
 pub struct Snapshot {
+    output_lost: bool,
+    output_format: Option<OutputFormat>,
     pub ended: bool,
     pub library_id: Option<i64>,
     pub artist: String,
@@ -49,8 +57,12 @@ pub struct RodioEngine {
     pub cover: Option<i64>,
     pub title: Option<String>,
     pub capture: std::sync::Arc<crate::analysis::Capture>,
+    output_id: String,
+    lost: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    resume_at: Option<f64>,
     player: Option<Player>,
     output: Option<MixerDeviceSink>,
+    exclusive: Option<crate::exclusive::Exclusive>,
     path: Option<PathBuf>,
     track: Option<Track>,
     volume: f32,
@@ -63,8 +75,18 @@ impl Default for RodioEngine {
             cover: None,
             title: None,
             capture: Default::default(),
+            output_id: if std::env::var_os("BLINDFOLD_EXCLUSIVE_96").as_deref()
+                == Some(std::ffi::OsStr::new("1"))
+            {
+                "wasapi-exclusive".into()
+            } else {
+                String::new()
+            },
+            lost: Default::default(),
+            resume_at: None,
             player: None,
             output: None,
+            exclusive: None,
             path: None,
             track: None,
             volume: 0.65,
@@ -83,16 +105,59 @@ fn flac_depth(path: &Path) -> Option<u8> {
 }
 
 impl RodioEngine {
+    fn finish_exclusive_open(
+        &mut self,
+        attempt: Result<crate::exclusive::Exclusive, String>,
+    ) -> Result<(), String> {
+        match attempt {
+            Ok(stream) => self.exclusive = Some(stream),
+            Err(_) => {
+                let shared=crate::output::open("",self.lost.clone())
+ .map_err(|_|"Не удалось открыть устройство вывода. Освободите его или выберите другое устройство.".to_owned())?;
+                self.output = Some(shared);
+            }
+        }
+        Ok(())
+    }
+
+    fn open_output(&mut self) -> Result<(), String> {
+        self.lost = Default::default();
+        if self.output_id == "wasapi-exclusive" {
+            self.finish_exclusive_open(crate::exclusive::Exclusive::open())
+        } else {
+            self.output = Some(crate::output::open(&self.output_id, self.lost.clone())?);
+            Ok(())
+        }
+    }
+    fn suspend_output(&mut self) {
+        if let Some(p) = self.player.take() {
+            p.pause();
+            self.resume_at = Some(p.get_pos().as_secs_f64());
+        }
+        self.output = None;
+        self.exclusive = None;
+    }
+    pub fn check_output(&mut self) {
+        if self.lost.swap(false, std::sync::atomic::Ordering::AcqRel)
+            || self.exclusive.as_ref().is_some_and(|e| e.disconnected())
+        {
+            self.suspend_output();
+        }
+    }
     pub fn switch_output(&mut self, id: &str) -> Result<(), String> {
+        let snapshot = self.snapshot();
+        if self.exclusive.is_some() || (id == "wasapi-exclusive" && self.output.is_some()) {
+            self.suspend_output();
+        }
         let mut next = Self {
-            output: Some(crate::output::open(id)?),
+            output_id: id.to_owned(),
             volume: self.volume,
             ..Default::default()
         };
+        next.open_output()?;
         if let Some(path) = self.path.clone() {
-            let snapshot = self.snapshot();
             next.load(path, false)?;
-            if snapshot.seekable && snapshot.position > 0. {
+            if (snapshot.seekable || snapshot.output_lost) && snapshot.position > 0. {
                 next.control(Action::Seek(snapshot.position))?;
             }
             next.library_id = self.library_id;
@@ -101,7 +166,7 @@ impl RodioEngine {
             next.cover = self.cover;
             if snapshot.playing {
                 next.control(Action::Play)?;
-            } else if !snapshot.seekable {
+            } else if !snapshot.seekable && !snapshot.output_lost {
                 next.control(Action::Stop)?;
             }
         }
@@ -126,14 +191,18 @@ impl RodioEngine {
             duration: source.total_duration().map(|d| d.as_secs_f64()),
             bits: flac_depth(&path),
         };
-        if self.output.is_none() {
-            self.output = Some(
-                DeviceSinkBuilder::open_default_sink()
-                    .map_err(|e| format!("Устройство вывода недоступно: {e}"))?,
-            );
+        self.check_output();
+        if self.output.is_none() && self.exclusive.is_none() {
+            self.open_output()?;
         }
-        let output = self.output.as_ref().ok_or("Устройство вывода недоступно")?;
-        let player = Player::connect_new(output.mixer());
+        self.resume_at = None;
+        let mixer = self
+            .exclusive
+            .as_ref()
+            .map(|e| &e.mixer)
+            .or_else(|| self.output.as_ref().map(|s| s.mixer()))
+            .ok_or("Устройство вывода недоступно")?;
+        let player = Player::connect_new(mixer);
         player.pause();
         player.set_volume(self.volume);
         self.capture = Default::default();
@@ -158,6 +227,7 @@ impl AudioEngine for RodioEngine {
         self.load(path, true)
     }
     fn control(&mut self, action: Action) -> Result<(), String> {
+        self.check_output();
         match action {
             Action::Volume(v) if v.is_finite() && (0.0..=1.0).contains(&v) => {
                 self.volume = v;
@@ -165,8 +235,14 @@ impl AudioEngine for RodioEngine {
                     p.set_volume(v);
                 }
             }
-            Action::Stop => self.player = None,
+            Action::Stop => {
+                self.player = None;
+                self.resume_at = None;
+            }
             Action::Play => {
+                if self.resume_at.is_some() {
+                    self.switch_output(&self.output_id.clone())?;
+                }
                 if let Some(p) = self.player.as_ref().filter(|p| !p.empty()) {
                     p.play();
                 } else {
@@ -206,6 +282,25 @@ impl AudioEngine for RodioEngine {
     fn snapshot(&self) -> Snapshot {
         let p = self.player.as_ref();
         Snapshot {
+            output_lost: self.resume_at.is_some(),
+            output_format: self
+                .output
+                .as_ref()
+                .map(|sink| {
+                    let config = sink.config();
+                    OutputFormat {
+                        hz: config.sample_rate().get(),
+                        channels: config.channel_count().get(),
+                        samples: config.sample_format().to_string(),
+                    }
+                })
+                .or_else(|| {
+                    self.exclusive.as_ref().map(|_| OutputFormat {
+                        hz: 96000,
+                        channels: 2,
+                        samples: "WASAPI Exclusive · PCM24".into(),
+                    })
+                }),
             ended: p.is_some_and(|p| p.empty()),
             library_id: self.library_id,
             artist: self.artist.clone(),
@@ -220,7 +315,7 @@ impl AudioEngine for RodioEngine {
                 && self.track.as_ref().and_then(|t| t.duration).is_some(),
             volume: self.volume,
             playing: p.is_some_and(|p| !p.empty() && !p.is_paused()),
-            position: p.map_or(0.0, |p| {
+            position: p.map_or(self.resume_at.unwrap_or(0.0), |p| {
                 if p.empty() {
                     self.track.as_ref().and_then(|t| t.duration).unwrap_or(0.0)
                 } else {

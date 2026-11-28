@@ -1,5 +1,5 @@
 import {ocean} from './ocean';
-export const modes=['Ocean','Spectrum','Waveform','Torus','Terrain','Fluid','Sphere','Particles','Galaxy','Matrix','Album ASCII','Выкл'] as const;
+export const modes=['Ocean','Аэросферы','Водная рябь','Отблески','Spectrum','Waveform','Torus','Terrain','Fluid','Sphere','Particles','Galaxy','Matrix','Album ASCII','Выкл'] as const;
 export type Mode=typeof modes[number];
 export type Frame={spectrum:number[];wave:[number,number][]};
 export type Bitmap={width:number;height:number;data:Uint8ClampedArray};
@@ -59,13 +59,22 @@ export function scene(ctx:CanvasRenderingContext2D,mode:Mode,columns:number,rows
     for(let x=0;x<columns;x++)for(let y=0;y<rows;y++){
       const u=(x+0.5)/columns,v=(y+0.5)/rows;
       const band=bands[Math.floor(u*bands.length)];
-      if(mode==='Fluid'){
+      if(mode==='Аэросферы'){
+        for(let n=0;n<5;n++){const cx=.15+((n*.231+.03*Math.sin(phase*.3+n))%.72),cy=1.15-((n*.29+phase*.035)%1.3);
+          const dx=(u-cx)*columns/(rows*1.6),dy=v-cy,r=.07+.02*(n%3)+.015*bass,d=Math.hypot(dx,dy)/r;
+          if(d<=1)point(x,y,.08+Math.pow(d,5)*.65+.6*Math.exp(-65*((dx/r+.38)**2+(dy/r+.45)**2)));}
+      }else if(mode==='Водная рябь'||mode==='Отблески'){
+        const a=Math.hypot((u-.4)*columns/(rows*1.6),v-.5);
+        const crest=mode==='Водная рябь'?Math.cos(55*a-phase*2+band):Math.cos(u*16+Math.sin(v*10+phase)+phase)*Math.sin(v*18+Math.cos(u*13-phase));
+        point(x,y,Math.max(0,crest)**4*(.4+.6*band));
+      }else if(mode==='Fluid'){
         const r=Math.hypot((u-0.5)*1.5,v-0.5);
         point(x,y,Math.max(0,Math.cos(r*33-phase*3+middle*Math.sin(u*8)))*(bass*0.65+band*0.35));
       }else if(mode==='Matrix'){
-        const head=(phase*(3+9*band)+x*17.31)%(rows+10);
-        const d=head-y;
-        if(d>=0&&d<10)point(x,y,(1-d/10)*(band+high)*0.6);
+        const trail=Math.max(2,rows*.22);
+        const progress=(phase*(3+(x*13%9))/48+x*.360625)%1;
+        const distance=progress*(rows+trail)-y;
+        if(distance>=0&&distance<trail)point(x,y,(1-distance/trail)*(0.45+0.45*band+0.1*high));
       }else if(mode==='Album ASCII' && cover){
         const fit=Math.min(columns/cover.width,rows*1.6/cover.height);
         const px=Math.floor((x-columns/2)/fit+cover.width/2),py=Math.floor((y-rows/2)*1.6/fit+cover.height/2);

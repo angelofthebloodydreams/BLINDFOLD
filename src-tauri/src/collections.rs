@@ -102,11 +102,14 @@ pub fn from_view(
     wrap: bool,
     visited: &[i64],
 ) -> rusqlite::Result<Option<i64>> {
-    if db.query_one(
-        "SELECT EXISTS(SELECT 1 FROM entries WHERE list=1)",
-        [],
-        |r| r.get::<_, bool>(0),
-    )? || current.is_none()
+    let album_selected = view.as_ref().is_some_and(|v| v.album.is_some());
+    if !album_selected
+        && db.query_one(
+            "SELECT EXISTS(SELECT 1 FROM entries WHERE list=1)",
+            [],
+            |r| r.get::<_, bool>(0),
+        )?
+        || current.is_none()
     {
         return adjacent(db, current, back, shuffle, wrap, visited);
     }
@@ -232,6 +235,10 @@ mod tests {
             .unwrap();
         assert_eq!(
             from_view(&db, view(), Some(60), false, false, false, &[]).unwrap(),
+            Some(61)
+        );
+        assert_eq!(
+            from_view(&db, None, Some(60), false, false, false, &[]).unwrap(),
             Some(75)
         );
     }

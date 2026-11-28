@@ -5,10 +5,11 @@ export function ocean(cols:number,rows:number,phase:number,bass:number,high:numb
     const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;
   }
   const lift=bass*.035+.014*Math.sin(phase);
-  for(let strand=0;strand<42;strand++){
-    const k=strand/41;
+  for(let strand=0;strand<25;strand++){
+    const k=strand/24;
     for(let j=0;j<=140;j++){
       const t=j/140;
+      if(strand%4===1 && t<.72)continue;
       plot(bez(t,-.12+.43*k,.10+.30*k,.31,.56),bez(t,.88+.10*k,.87,.17+.09*k,.22+.09*k)-lift*t,
         .48+.29*Math.cos(k*27+t*5+phase*.5)+.17*t);
     }
@@ -26,6 +27,11 @@ export function ocean(cols:number,rows:number,phase:number,bass:number,high:numb
     for(let y=0;y<h;y++){
       const v=y/h,r=Math.hypot(u-.84,(v-.24)*.8);
       if(r<.082)plot(u,v,.58+.40*(1-r/.082));
+    }
+    for(let line=0;line<3;line++){
+      const distant=.71+line*.023-.047*Math.cos(u*7+line*.5+phase*.2);
+      if(u>.55)plot(u,distant,.28+.14*Math.cos(u*13));
+      if(u<.34||u>.62)plot(u,.09+.013*line+.018*Math.sin(u*12+line*.4),.13+.18*Math.cos(u*16+line));
     }
     for(let line=0;line<9;line++){
       const ripple=Math.sin(u*13+phase+line)*.014+Math.sin(u*31-phase)*high*.009;

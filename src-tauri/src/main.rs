@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod analysis;
+mod appearance;
 mod audio;
 mod collections;
 mod db;
+mod exclusive;
 mod ipc;
 mod library;
 mod media;
@@ -45,6 +47,10 @@ fn main() -> Result<(), tauri::Error> {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            appearance::choose_background,
+            appearance::import_theme,
+            appearance::read_background,
+            appearance::track_detail,
             ipc::open_file,
             ipc::control,
             ipc::snapshot,

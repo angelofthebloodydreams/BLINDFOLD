@@ -3,12 +3,12 @@ import {invoke} from '@tauri-apps/api/core';
 import {player,type Frame} from './ipc';
 
 type Repeat = 'off'|'one'|'all';
-const defaults = {volume:0.65,position:0,repeat:'off' as Repeat,shuffle:false};
+const defaults = {volume:0.65,position:0,repeat:'off' as Repeat,shuffle:false, sequence:[] as number[],cursor:-1};
 function readSession(){
   try {
     const s=JSON.parse(localStorage.getItem('blindfold.transport')??'null');
     if(s && Number.isFinite(s.volume) && s.volume>=0 && s.volume<=1 && Number.isFinite(s.position) && s.position>=0 &&
-       ['off','one','all'].includes(s.repeat) && typeof s.shuffle==='boolean') return s as typeof defaults;
+       ['off','one','all'].includes(s.repeat) && typeof s.shuffle==='boolean') return {...s,sequence:Array.isArray(s.sequence)&&s.sequence.every(Number.isSafeInteger)?s.sequence:[],cursor:Number.isInteger(s.cursor)?s.cursor:-1} as typeof defaults;
   }catch{}
   return defaults;
 }
@@ -23,7 +23,7 @@ export function useTransport(){
   const handledEnd=useRef(false);
   const saved=useRef(settings);
   const visited=useRef<number[]>([]);
-  const history=useRef<number[]>([]);
+
   function persist(){
     try{localStorage.setItem('blindfold.transport',JSON.stringify(saved.current))}catch(e){setError(String(e))}
   }
@@ -44,9 +44,17 @@ export function useTransport(){
   const step=useCallback(async(current:Frame,back:boolean,automatic=false)=>{
     const {repeat,shuffle}=saved.current;
     if(automatic && repeat==='one')return player.control('play');
-    if(back && shuffle && history.current.length){
-      const previous=history.current.pop()!;
-      return player.playTrack(previous);
+    const session=saved.current;
+    const aligned=!!current.library_id && session.sequence[session.cursor]===current.library_id;
+    const sequence=aligned?session.sequence:(current.library_id?[current.library_id]:[]);
+    const cursor=aligned?session.cursor:sequence.length-1;
+    if(shuffle){
+      const target=cursor+(back?-1:1);
+      if(target>=0 && target<sequence.length){
+        const next=await player.playTrack(sequence[target]);
+        saved.current={...saved.current,sequence,cursor:target};persist();return next;
+      }
+      if(back && sequence.length)return null;
     }
     if(current.library_id && !visited.current.includes(current.library_id))visited.current.push(current.library_id);
     const view=JSON.parse(localStorage.getItem("blindfold.playback.view")??"null");
@@ -57,7 +65,7 @@ export function useTransport(){
     }
     if(id===null)return null;
     const next=await player.playTrack(id);
-    if(shuffle && current.library_id!==null && current.library_id!==undefined) history.current.push(current.library_id);
+    if(shuffle){const updated=[...sequence,id];saved.current={...saved.current,sequence:updated,cursor:updated.length-1};persist()}
     return next;
   },[]);
   useEffect(()=>{
@@ -94,8 +102,9 @@ export function useTransport(){
     return()=>{live=false;clearTimeout(timer)};
   },[act,accept,step]);
   function options(change:Partial<Pick<typeof defaults,'shuffle'|'repeat'>>){
-    saved.current={...saved.current,...change};visited.current=[];history.current=[];setSettings(saved.current);persist();
+    if(change.shuffle!==undefined && change.shuffle!==saved.current.shuffle){visited.current=[];saved.current={...saved.current,sequence:[],cursor:-1}}
+    saved.current={...saved.current,...change};setSettings(saved.current);persist();
   }
-  function manual(job:()=>Promise<Frame|null>){visited.current=[];history.current=[];return act(job)}
+  function manual(job:()=>Promise<Frame|null>){return act(async()=>{const next=await job();if(next){visited.current=[];saved.current={...saved.current,sequence:next.library_id?[next.library_id]:[],cursor:next.library_id?0:-1};persist()}return next})}
   return {frame,error,busy,act,manual,options,settings,step:(back:boolean)=>act(()=>step(frame,back))};
 }

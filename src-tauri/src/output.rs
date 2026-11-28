@@ -14,16 +14,23 @@ pub fn outputs() -> Result<Vec<(String, String)>, String> {
         })
         .collect())
 }
-pub fn open(id: &str) -> Result<MixerDeviceSink, String> {
-    if id.is_empty() {
-        return DeviceSinkBuilder::open_default_sink().map_err(|e| e.to_string());
+pub fn open(
+    id: &str,
+    lost: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> Result<MixerDeviceSink, String> {
+    let builder = if id.is_empty() {
+        DeviceSinkBuilder::from_default_device()
+    } else {
+        let device = cpal::default_host()
+            .output_devices()
+            .map_err(|e| e.to_string())?
+            .find(|d| d.id().is_ok_and(|v| v.to_string() == id))
+            .ok_or("Устройство вывода отключено")?;
+        DeviceSinkBuilder::from_device(device)
     }
-    let device = cpal::default_host()
-        .output_devices()
-        .map_err(|e| e.to_string())?
-        .find(|d| d.id().is_ok_and(|v| v.to_string() == id))
-        .ok_or("Устройство вывода отключено")?;
-    DeviceSinkBuilder::from_device(device)
-        .and_then(|builder| builder.open_sink_or_fallback())
+    .map_err(|e| e.to_string())?;
+    builder
+        .with_error_callback(move |_| lost.store(true, std::sync::atomic::Ordering::Release))
+        .open_sink_or_fallback()
         .map_err(|e| e.to_string())
 }

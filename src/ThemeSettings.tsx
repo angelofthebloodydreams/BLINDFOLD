@@ -1,12 +1,15 @@
+import {errorText,tr,language,setLanguage} from './language';
+import {AeroSettings,resetAero} from './Aero';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {fonts,initial,names,presets,readTheme,type Name,type Palette} from './themes';
 
-export function ThemeSettings(){
+export function ThemeSettings({audio,visualRef}:{audio:React.ReactNode;visualRef:(node:HTMLDivElement|null)=>void}){
+  const [tab,setTab]=useState("Оформление");
   const [state,setState]=useState(initial);
   const [error,setError]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
-  const file=useRef<HTMLInputElement>(null);
+
   const {name,custom}=state;
   useLayoutEffect(()=>{
     let active=true;
@@ -27,28 +30,22 @@ export function ThemeSettings(){
   },[state,name,custom]);
   function edit(values:Partial<Palette>){setState({...state,name:'Custom',custom:{...custom,...values}})}
   const labels={surface:'Фон',ink:'Текст',accent:'Акцент',ascii:'ASCII'};
-  return <><button className="theme-trigger" onClick={()=>dialog.current?.showModal()}>Оформление</button>
-    <dialog ref={dialog} className="theme-dialog" aria-label="Оформление">
-      <h2>Оформление</h2>
-      <label>Тема <select value={name} onChange={e=>setState({...state,name:e.target.value as Name})}>
+  return <dialog ref={dialog} id="player-settings" className="theme-dialog player-settings" aria-label={tr("Настройки")}><div className="settings-heading"><h2>{tr("Настройки")}</h2><button aria-label={tr("Закрыть")} onClick={()=>dialog.current?.close()}>×</button></div><div className="settings-tabs">{["Оформление","Звук","Визуализатор"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{tr(t)}</button>)}</div><section hidden={tab!=="Оформление"}>
+      <label>{tr("Тема ")}<select value={name} onChange={e=>setState({...state,name:e.target.value as Name})}>
         {names.map(n=><option key={n}>{n}</option>)}</select></label>
-      {name==='Aero' && <label>Прозрачность стекла {state.transparency}%
-        <input aria-label="Прозрачность стекла" type="range" min="0" max="100" value={state.transparency}
+      {name==='Aero' && <label>{tr("Прозрачность стекла ")}{state.transparency}%
+        <input aria-label={tr("Прозрачность стекла")} type="range" min="0" max="100" value={state.transparency}
           onChange={e=>setState({...state,transparency:e.target.valueAsNumber})}/>
       </label>}
       {name==='Custom' && <fieldset>
-        {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><label key={k}>{labels[k]}
+        {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><label key={k}>{tr(labels[k])}
           <input type="color" value={custom[k]} onChange={e=>edit({[k]:e.target.value})}/></label>)}
-        <label>Непрозрачность {custom.opacity}% <input type="range" min="0" max="100" value={custom.opacity} onChange={e=>edit({opacity:e.target.valueAsNumber})}/></label>
-        <label>Шрифт <select value={custom.font} onChange={e=>edit({font:e.target.value as Palette['font']})}>{fonts.map(f=><option key={f}>{f}</option>)}</select></label>
-        <button onClick={async()=>{try{await invoke('export_theme',{json:JSON.stringify({version:1,palette:custom},null,2)});setError('')}catch(e){setError(String(e))}}}>Экспорт JSON</button>
+        <label>{tr("Непрозрачность ")}{custom.opacity}% <input type="range" min="0" max="100" value={custom.opacity} onChange={e=>edit({opacity:e.target.valueAsNumber})}/></label>
+        <label>{tr("Шрифт ")}<select value={custom.font} onChange={e=>edit({font:e.target.value as Palette['font']})}>{fonts.map(f=><option key={f}>{f}</option>)}</select></label>
+        <button onClick={async()=>{try{await invoke('export_theme',{json:JSON.stringify({version:1,palette:custom},null,2)});setError('')}catch(e){setError(String(e))}}}>{tr("Экспорт JSON")}</button>
       </fieldset>}
-      <input ref={file} hidden type="file" accept=".json,application/json" onChange={async e=>{
-        const f=e.target.files?.[0];e.target.value='';if(!f)return;
-        try{if(f.size>65536)throw Error('Файл темы слишком велик');setState({...state,name:'Custom',custom:readTheme(await f.text())});setError('')}catch(e){setError(String(e))}
-      }}/>
-      <button onClick={()=>file.current?.click()}>Импорт JSON</button>
-      {error&&<p role="alert">{error}</p>}
-      <button onClick={()=>dialog.current?.close()}>Готово</button>
-    </dialog></>;
+      <button onClick={async()=>{try{const json=await invoke<string|null>('import_theme');if(json!==null)setState({...state,name:'Custom',custom:readTheme(json)});setError('')}catch(e){setError(String(e))}}}>{tr("Импорт JSON")}</button>
+      {error&&<p role="alert">{errorText(error)}</p>}
+      <label>{language()==='ru'?'Язык':'Language'}<select value={language()} onChange={e=>setLanguage(e.target.value)}><option value="ru">Русский</option><option value="en">English</option></select></label>{name==="Aero"&&<AeroSettings/>}<button onClick={()=>{resetAero();setState({name:"Aero",custom:presets.Custom,transparency:100-presets.Aero.opacity})}}>{tr("Сбросить оформление")}</button></section><section hidden={tab!=="Звук"}>{audio}</section><section hidden={tab!=="Визуализатор"}><div ref={visualRef}/></section>
+    </dialog>;
 }

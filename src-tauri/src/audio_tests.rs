@@ -1,4 +1,5 @@
 use super::*;
+use rodio::DeviceSinkBuilder;
 
 #[test]
 fn empty_engine_rejects_play_and_invalid_volume() {
@@ -31,6 +32,12 @@ fn playback_on_device() {
     let mut engine = RodioEngine::default();
     for ext in ["flac", "mp3", "wav"] {
         engine.open(dir.join(format!("sample.{ext}"))).unwrap();
+        let format = engine.snapshot().output_format.unwrap();
+        assert!(format.hz > 0 && format.channels > 0);
+        println!(
+            "{ext}: {} Hz, {} channels, {}",
+            format.hz, format.channels, format.samples
+        );
         assert!(engine.snapshot().playing);
         engine.control(Action::Pause).unwrap();
         assert!(!engine.snapshot().playing);
@@ -89,4 +96,78 @@ fn paused_restore_and_output_switch_preserve_position() {
     assert!(engine.switch_output("missing-test-output").is_err());
     engine.control(Action::Play).unwrap();
     assert!(engine.snapshot().playing);
+}
+
+#[test]
+#[ignore = "requires a supplied FLAC and an exclusive-capable endpoint"]
+fn exclusive_flac_on_device() {
+    let Some(path) = std::env::var_os("BLINDFOLD_TEST_FLAC") else {
+        return;
+    };
+    let mut engine = RodioEngine::default();
+    engine.control(Action::Volume(0.08)).unwrap();
+    engine.open(path.into()).unwrap();
+    assert!(engine.exclusive.is_some());
+    let track = engine.snapshot().track.unwrap();
+    assert_eq!((track.hz, track.bits), (96000, Some(24)));
+    engine.control(Action::Seek(15.)).unwrap();
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(engine.snapshot().position > 16.5);
+    engine.control(Action::Pause).unwrap();
+}
+
+#[test]
+#[ignore = "run alone with BLINDFOLD_EXCLUSIVE_96=1 on an exclusive-capable device"]
+fn occupied_endpoint_on_device() {
+    assert_eq!(std::env::var("BLINDFOLD_EXCLUSIVE_96").as_deref(), Ok("1"));
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.flac");
+    let blocker = DeviceSinkBuilder::from_default_device()
+        .unwrap()
+        .open_sink_or_fallback()
+        .unwrap();
+    let mut engine = RodioEngine::default();
+    engine
+        .finish_exclusive_open(Err("test: exclusive unavailable".into()))
+        .unwrap();
+    engine.open(path.clone()).unwrap();
+    assert!(engine.output.is_some() && engine.exclusive.is_none());
+    std::thread::sleep(Duration::from_millis(150));
+    assert!(engine.snapshot().position > 0.);
+    drop(engine);
+    drop(blocker);
+    let blocker = crate::exclusive::Exclusive::open().unwrap();
+    let mut engine = RodioEngine::default();
+    assert!(engine
+        .open(path.clone())
+        .unwrap_err()
+        .contains("Освободите"));
+    assert!(!engine.snapshot().playing);
+    drop(blocker);
+    engine.open(path).unwrap();
+    assert!(engine.exclusive.is_some());
+}
+
+#[test]
+#[ignore = "requires Windows audio output"]
+fn mode_switch_and_interrupted_stream_keep_position() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.flac");
+    let mut engine = RodioEngine::default();
+    engine.control(Action::Volume(0.05)).unwrap();
+    engine.open(path).unwrap();
+    engine.switch_output("wasapi-exclusive").unwrap();
+    assert!(engine.exclusive.is_some() && engine.snapshot().playing);
+    engine.switch_output("").unwrap();
+    assert!(engine.output.is_some() && engine.snapshot().playing);
+    engine.control(Action::Seek(0.26)).unwrap();
+    engine
+        .lost
+        .store(true, std::sync::atomic::Ordering::Release);
+    engine.check_output();
+    let paused = engine.snapshot();
+    assert!(paused.output_lost && !paused.playing && !paused.ended);
+    assert!(paused.position >= 0.24);
+    engine.control(Action::Play).unwrap();
+    let resumed = engine.snapshot();
+    assert!(!resumed.output_lost && resumed.playing);
+    assert!((paused.position - resumed.position).abs() < 0.08);
 }

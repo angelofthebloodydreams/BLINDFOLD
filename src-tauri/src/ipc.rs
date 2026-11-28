@@ -33,7 +33,9 @@ pub async fn control(state: State<'_, Engine>, action: Action) -> Result<Snapsho
 }
 #[tauri::command]
 pub async fn snapshot(state: State<'_, Engine>) -> Result<Snapshot, String> {
-    Ok(locked(&state)?.snapshot())
+    let mut engine = locked(&state)?;
+    engine.check_output();
+    Ok(engine.snapshot())
 }
 
 use crate::{

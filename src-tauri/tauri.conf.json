@@ -13,8 +13,9 @@
       {
         "title": "BLINDFOLD",
         "transparent": true,
-        "width": 960,
-        "height": 600,
+        "decorations": false,
+        "width": 1240,
+        "height": 740,
         "minWidth": 480,
         "minHeight": 480
       }
@@ -24,6 +25,25 @@
     }
   },
   "bundle": {
-    "active": false
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "Russian",
+          "English"
+        ],
+        "displayLanguageSelector": true,
+        "sidebarImage": "installer/aero-sidebar.bmp",
+        "headerImage": "installer/aero-header.bmp"
+      }
+    }
   }
 }
