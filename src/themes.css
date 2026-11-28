@@ -1,0 +1,59 @@
+html[data-theme], html[data-theme] body { background:transparent; color:var(--ink); font-family:var(--font),sans-serif }
+[data-theme] .shell {background:color-mix(in srgb,var(--surface) var(--opacity),transparent);--edge:color-mix(in srgb,var(--ink) 25%, transparent);--glass:color-mix(in srgb,var(--surface) 82%,transparent)}
+[data-theme=Aero] .shell {--edge:#ffffff90;background:radial-gradient(ellipse at 8% 110%,#91e9ab19,transparent 49%),linear-gradient(145deg,#7dcfee1a,transparent 58%),color-mix(in srgb,var(--surface) var(--opacity),transparent)}
+[data-theme=Aero] .library-content {background:linear-gradient(170deg,#edffff40,transparent 70%)}
+[data-theme=Aero] .library-nav {background:linear-gradient(150deg,#c9fcff37,#77d5cb27)}
+[data-theme=Aero] .visualizer {background:linear-gradient(150deg,#14597488,#063c5094)}
+.theme-trigger {margin-left:auto}
+.theme-dialog {margin:auto;padding:20px;min-width:min(340px,90vw);max-height:90vh;overflow:auto;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--ink)}
+.theme-dialog::backdrop {background:#071e3259}
+.theme-dialog h2 {font-size:20px;font-weight:600;margin-bottom:12px}
+.theme-dialog label {justify-content:space-between;margin:8px 0}
+.theme-dialog button {margin:5px 5px 0 0}
+.theme-dialog fieldset {margin:12px 0;border-block:1px solid var(--edge);padding-block:8px}
+.theme-dialog select {background:var(--surface);color:var(--ink);border:1px solid var(--edge);padding:3px 8px}
+html[data-theme]:not([data-theme=Aero]) :is(button,.library-toolbar input,.library-heading select,.visualizer select) {background:color-mix(in srgb,var(--surface) 94%,var(--ink));border-color:var(--edge);color:var(--ink);box-shadow:none}
+html[data-theme]:not([data-theme=Aero]) :is(.library-nav,.library-content,.album-card,.visualizer){background:transparent;color:var(--ink)}
+html[data-theme]:not([data-theme=Aero]) :is(button:hover,button[aria-pressed=true],button[aria-current]) {background:color-mix(in srgb,var(--surface) 80%,var(--accent))}
+html[data-theme]:not([data-theme=Aero]) .cover {background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--surface) 50%,var(--accent)));color:var(--ink)}
+[data-theme] input::placeholder {color:var(--ink);opacity:.7}
+[data-theme] :focus-visible {outline-color:var(--accent)}
+html[data-theme]:not([data-theme=Aero]) .visualizer {background:color-mix(in srgb,var(--surface) 88%,black);border-left:1px solid var(--edge)}
+html[data-theme]:not([data-theme=Aero]) .library-nav {border-color:var(--edge)}
+[data-theme=Terminal] :is(button,.shell,.cover) {border-radius:1px}
+@media(max-width:600px){header{flex-wrap:wrap;padding:8px;gap:5px}header button{font-size:12px;padding:5px}}
+
+.visualizer[hidden] { display: none; }
+html[data-theme=Aero] body { padding: 0; }
+[data-theme=Aero] .shell {
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-theme=Aero] .library-content {
+  background: linear-gradient(155deg, #dbf8ff18, #95d8ee16 65%, #68bdb718);
+}
+[data-theme=Aero] header, [data-theme=Aero] footer {
+  background: linear-gradient(175deg, #ecffff58, #a1dfe342);
+}
+[data-theme=Aero] button, [data-theme=Aero] header, [data-theme=Aero] nav {
+  user-select: none;
+}
+@media (min-width: 840px) and (max-width: 1000px) {
+  [data-theme=Aero] .workspace { flex-direction: row; }
+  [data-theme=Aero] .visualizer:not(:fullscreen) { width: 230px; height: auto; padding: 12px; }
+  [data-theme=Aero] .library-layout { grid-template-columns: 150px minmax(0, 1fr); }
+}
+
+[data-theme=Aero] .shell { text-shadow: 0 1px 1px #efffff80; }
+[data-theme=Aero] .visualizer { text-shadow: 0 1px 2px #032d38; }
+[data-theme=Aero] :is(header button, footer button, .library-toolbar button, .library-toolbar input, .library-heading select) {
+  background: linear-gradient(#f4ffff8c, #a9e7e766);
+}
+[data-theme=Aero] .track-list button { background: linear-gradient(#edffffb3, #bbebeb99); }
+[data-theme=Aero] .track-list button[aria-current], [data-theme=Aero] .library-nav button[aria-pressed=true] {
+  background: linear-gradient(#d9fff6c4, #88d6c5b0);
+}
+[data-theme=Aero] .visualizer:has(canvas) {background:linear-gradient(145deg,#085473e6,#063644df 65%,#073c43dd)}

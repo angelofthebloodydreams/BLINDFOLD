@@ -1,0 +1,69 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod analysis;
+mod audio;
+mod collections;
+mod db;
+mod ipc;
+mod library;
+mod media;
+mod metadata;
+mod output;
+use tauri::{Emitter, Manager};
+fn main() -> Result<(), tauri::Error> {
+    tauri::Builder::default()
+        .manage(ipc::Engine::default())
+        .manage(analysis::Analyzer::default())
+        .setup(|app| {
+            let controls = app
+                .get_webview_window("main")
+                .ok_or_else(|| "Окно недоступно".to_string())
+                .and_then(|w| w.hwnd().map_err(|e| e.to_string()))
+                .and_then(|w| media::bind(w, app.handle().clone()).map_err(|e| e.to_string()));
+            app.manage(media::Media(controls));
+            let directory = app.path().app_local_data_dir()?;
+            std::fs::create_dir_all(&directory)?;
+            let path = directory.join("library.sqlite");
+            db::initialize(&path).map_err(std::io::Error::other)?;
+            app.manage(library::Library::new(path));
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                let app = window.app_handle().clone();
+                let paths = paths.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let report = app.state::<library::Library>().scan_paths(paths);
+                    match report {
+                        Ok(report) => {
+                            let _ = app.emit("library-imported", &report);
+                        }
+                        Err(error) => {
+                            let _ = app.emit("library-import-error", error);
+                        }
+                    }
+                });
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            ipc::open_file,
+            ipc::control,
+            ipc::snapshot,
+            ipc::restore_player,
+            media::media_status,
+            output::outputs,
+            ipc::set_output,
+            collections::lists,
+            collections::list_tracks,
+            collections::edit_list,
+            ipc::adjacent_track,
+            ipc::visual_frame,
+            ipc::export_theme,
+            ipc::aero_glass,
+            ipc::scan_library,
+            ipc::library_albums,
+            ipc::library_tracks,
+            ipc::library_cover,
+            ipc::play_library_track
+        ])
+        .run(tauri::generate_context!())
+}

@@ -1,0 +1,149 @@
+.shell {
+  height: calc(100dvh - clamp(24px, 6vw, 64px));
+}
+header, footer { flex: none; }
+header { padding-block: 14px; }
+footer { padding-block: 12px; }
+.library-layout {
+  display: grid;
+  grid-template-columns: clamp(148px, 15vw, 208px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.library-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 18px 12px;
+  background: linear-gradient(160deg, #efffff4f, #23929024);
+  border-right: 1px solid var(--edge);
+}
+.library-nav button { text-align: left; font-size: 14px; }
+.library-nav button[aria-pressed=true] {
+  background: linear-gradient(#dcfff2, #9bdcca);
+  font-weight: 650;
+}
+.library-content { overflow: auto; min-width: 0; padding: 18px clamp(14px, 3vw, 32px); }
+.library-toolbar, .library-heading, .library-pages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.library-toolbar input, .library-heading select {
+  background: #efffffbb;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: var(--ink);
+}
+.library-toolbar input { flex: 1; min-width: 0; }
+.library-toolbar input::placeholder { color: #3e6370; }
+.library-toolbar button { flex: none; }
+.library-heading { justify-content: space-between; margin-top: 14px; }
+.library-heading h1 { flex: 1; font-size: clamp(22px, 3vw, 30px); margin: 0; }
+.library-status { font-size: 12px; margin: 5px 0 9px; }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 190px)); gap: 20px; }
+.album-card {
+  min-width: 0;
+  padding: 7px;
+  text-align: left;
+  background: transparent; border: 1px solid transparent; box-shadow: none; align-self: start;
+}
+.album-card strong, .album-card small, .now-playing strong, .track-list strong, .track-list small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.album-card strong { margin-top: 9px; font-size: 15px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.album-card:hover, .album-card:focus-visible { background: #efffff73; border-color: var(--edge); }
+.album-card .cover { box-shadow: 0 3px 9px #12485433; }
+.library-toolbar { max-width: 780px; }
+.library-nav button:not([aria-pressed=true]) { background: transparent; box-shadow: none; border-color: transparent; }
+.library-nav button:hover { background: #ffffff70; }
+.cover {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 4px;
+  background: radial-gradient(circle at 82% 18%, #d9f8f7 0%, #7ed7d4 27%, #1d7d99 70%, #185d78);
+  color: #fff;
+}
+.cover img { height: 100%; width: 100%; object-fit: cover; }
+.track-list { display: grid; gap: 5px; }
+.track-list button {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+}
+.track-list button[aria-current] { background: linear-gradient(#dbfff1, #8fdbc8); }
+.library-pages { justify-content: center; margin-top: 14px; }
+.now-playing { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.now-playing .cover { width: 36px; flex: none; }
+.now-playing div { min-width: 0; }
+.controls { margin-top: 5px; }
+@media (max-width: 650px) {
+  .library-layout { display: flex; flex-direction: column; }
+  .library-nav { flex-direction: row; flex-wrap: wrap; padding: 8px 12px; border-right: 0; }
+  .library-nav button, .library-toolbar button { font-size: 12px; }
+  .library-content { padding-top: 8px; }
+}
+@media (min-width: 900px) {
+  footer {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) auto auto minmax(145px, 1.6fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding-block: 16px;
+  }
+  footer .controls { display: contents; }
+  footer .now-playing { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; }
+  footer .play { grid-column: 2; grid-row: 1; }
+  footer .controls button:nth-child(2) { grid-column: 3; grid-row: 1; }
+  footer .timeline { grid-column: 4; grid-row: 1; }
+  footer label { grid-column: 5; grid-row: 1; }
+  footer label input { width: clamp(70px, 7vw, 120px); }
+}
+
+.workspace { display:flex;flex:1;min-height:0; }
+.visualizer { width:clamp(230px,30vw,520px);padding:14px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(155deg,#166580,#083f53);color:#e6fffc; }
+.visualizer>div,.visualizer label {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.visualizer select {background:#144d61;color:white;padding:4px;border-radius:4px}
+.visualizer button {margin-left:auto;padding:4px 8px}
+.visualizer canvas {width:100%;height:0;flex:1;min-height:0}
+.visualizer:fullscreen {width:100%;height:100%}
+.visualizer[data-off=true] {width:auto;align-self:flex-start}
+@media(max-width:1000px){
+ .workspace {flex-direction:column}
+ .visualizer {width:100%;height:clamp(80px,20vh,155px);padding:6px 16px;gap:3px}
+ .visualizer[data-off=true] {height:auto;width:100%}
+}
+.library-nav { overflow:auto; }
+.library-nav form input {width:100%;}
+.list-actions,.list-actions form {display:flex;gap:6px;flex-wrap:wrap}
+.track-list li {display:flex;gap:4px;}
+.track-list li>button {min-width:0;flex:1;}
+.track-list li>select {width:38px;align-self:center;color:var(--ink);background:var(--surface);border-radius:4px}
+.sequence {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sequence button,.sequence select {font-size:13px;padding:4px 8px;color:var(--ink);background:var(--surface)}
+.sequence button[aria-pressed=true]{outline:2px solid var(--accent)}
+@media(min-width:900px){footer .sequence {grid-column:1/-1;grid-row:2}}
+.visualizer details {font-size:12px;max-height:45%;overflow:auto}
+.visualizer summary {cursor:pointer}
+.visualizer details input {min-width:0;max-width:100%}
+.sequence select {max-width:180px}
+@media(max-width:650px){.library-nav {max-height:84px;flex-shrink:0}.sequence {gap:3px}.sequence label{gap:3px}.sequence select{max-width:125px}}
+.mode-picker {width:min(540px,92vw)}
+.mode-picker header {padding:0 0 8px;background:transparent}
+.mode-picker header h2 {margin:0}
+.mode-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0}
+.mode-groups h3 {font-size:13px;font-weight:600}
+.mode-groups button {font-size:13px;padding:5px 8px}
+.mode-groups button[aria-pressed=true]{outline:2px solid var(--accent)}
+.visualizer .mode-trigger,.visualizer .mode-picker button {margin-left:0}

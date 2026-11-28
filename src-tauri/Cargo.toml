@@ -1,0 +1,22 @@
+[package]
+name = "blindfold"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-flac", "symphonia-mp3", "symphonia-wav", "symphonia-pcm"] }
+rfd = "0.15"
+lofty = "0.25.5"
+rusqlite = { version = "0.43", features = ["bundled"] }
+walkdir = "2"
+windows = { version = "0.62", features = ["Media", "Foundation", "Win32_System_WinRT"] }
+cpal = "0.18"
+rustfft = "6.4"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
