@@ -1,16 +1,17 @@
 import {ocean} from './ocean';
+import type {PaintCell} from './glyphRenderer';
 export const modes=['Ocean','Аэросферы','Водная рябь','Отблески','Spectrum','Waveform','Torus','Terrain','Fluid','Sphere','Particles','Galaxy','Matrix','Album ASCII','Выкл'] as const;
 export type Mode=typeof modes[number];
 export type Frame={spectrum:number[];wave:[number,number][]};
 export type Bitmap={width:number;height:number;data:Uint8ClampedArray};
 const tau=2*Math.PI;
 
-export function scene(ctx:CanvasRenderingContext2D,mode:Mode,columns:number,rows:number,frame:Frame,phase:number,glyphs:string,cover:Bitmap|null,cell:number,colors:readonly string[]=[String(ctx.fillStyle)]){
+export function scene(mode:Mode,columns:number,rows:number,frame:Frame,phase:number,grid:Float32Array,depth:Float32Array,paint:PaintCell){
   const bands=frame.spectrum;
   const bass=Math.max(...bands.slice(0,20));
   const middle=Math.max(...bands.slice(20,44));
   const high=Math.max(...bands.slice(44));
-  const grid=new Float32Array(columns*rows);
+  grid.fill(0);
   function point(x:number,y:number,light:number){
     const col=Math.floor(x),row=Math.floor(y);
     if(col<0||row<0||col>=columns||row>=rows)return;
@@ -19,7 +20,7 @@ export function scene(ctx:CanvasRenderingContext2D,mode:Mode,columns:number,rows
   }
   if(mode==='Ocean'){ocean(columns,rows,phase,bass,high,point)}
   else if(mode==='Torus'||mode==='Sphere'){
-    const depth=new Float32Array(grid.length).fill(-Infinity);
+    depth.fill(-Infinity);
     const size=Math.min(columns*0.42,rows*0.68);
     const angle=phase*0.35;
     for(let a=0;a<tau;a+=0.055){
@@ -40,14 +41,40 @@ export function scene(ctx:CanvasRenderingContext2D,mode:Mode,columns:number,rows
       }
     }
   }else if(mode==='Terrain'){
-    for(let z=15;z>=0;z--){
+    for(let z=0;z<=15;z++){
       const perspective=1/(1+z*0.11);
+      let previousHeight: number | undefined;
       for(let x=0;x<columns;x++){
         const band=bands[Math.min(63,Math.floor(x*64/columns))];
         const hill=(0.3+band)*Math.sin(x/columns*11+z*0.56+phase)*0.22;
-        point(x,rows*(0.24+perspective*(0.64-hill)),0.22+0.76*perspective);
+        const height=rows*(0.24+perspective*(0.64-hill));
+        const slope=height-(previousHeight ?? height);
+        previousHeight=height;
+        const row=Math.floor(height);
+        const index=row*columns+x;
+        if(row<0 || row>=rows || grid[index])continue;
+        grid[index]=1;
+        const shape=slope < -.09 ? 0 : slope > .09 ? 1 : .5;
+        paint(x,row,.22+.76*perspective,shape,perspective);
+
       }
     }
+    return;
+  }else if(mode==='Matrix'){
+    for(let x=0;x<columns;x++){
+      const travel=phase*(3+(x*13%9))/48+x*.360625;
+      const pass=Math.floor(travel);
+      const trail=Math.max(2,rows*.22);
+      const head=(travel-pass)*(rows+trail);
+      const band=bands[Math.floor((x+.5)*bands.length/columns)];
+      for(let y=Math.max(0,Math.ceil(head-trail));y<=Math.min(rows-1,Math.floor(head));y++){
+        const fade=1-(head-y)/trail;
+        const seed=Math.imul(x+1,73856093)^Math.imul(y+1,19349663)^Math.imul(pass+1,83492791);
+        const shape=(Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0)/4294967296;
+        paint(x,y,fade*(.55+.35*band+.1*high),shape,fade**2);
+      }
+    }
+    return;
   }else if(mode==='Particles'||mode==='Galaxy'){
     for(let i=0;i<150;i++){
       const radius=Math.sqrt((i+1)/150);
@@ -70,27 +97,15 @@ export function scene(ctx:CanvasRenderingContext2D,mode:Mode,columns:number,rows
       }else if(mode==='Fluid'){
         const r=Math.hypot((u-0.5)*1.5,v-0.5);
         point(x,y,Math.max(0,Math.cos(r*33-phase*3+middle*Math.sin(u*8)))*(bass*0.65+band*0.35));
-      }else if(mode==='Matrix'){
-        const trail=Math.max(2,rows*.22);
-        const progress=(phase*(3+(x*13%9))/48+x*.360625)%1;
-        const distance=progress*(rows+trail)-y;
-        if(distance>=0&&distance<trail)point(x,y,(1-distance/trail)*(0.45+0.45*band+0.1*high));
-      }else if(mode==='Album ASCII' && cover){
-        const fit=Math.min(columns/cover.width,rows*1.6/cover.height);
-        const px=Math.floor((x-columns/2)/fit+cover.width/2),py=Math.floor((y-rows/2)*1.6/fit+cover.height/2);
-        if(px>=0&&py>=0&&px<cover.width&&py<cover.height){
-          const i=(py*cover.width+px)*4;
-          point(x,y,(cover.data[i]*0.2126+cover.data[i+1]*0.7152+cover.data[i+2]*0.0722)/255*(0.86+0.14*middle));
-        }
+
       }
     }
   }
-  const chars=symbols(glyphs);
+
   for(let y=0;y<rows;y++) for(let x=0;x<columns;x++){
     const light=grid[y*columns+x];
     if(light<=0.025)continue;
-    ctx.fillStyle=colors[Math.min(colors.length-1,Math.floor(light*colors.length))];
-    ctx.fillText(chars[Math.min(chars.length-1,Math.floor(light*chars.length))],x*cell,(y+1)*cell*1.6,cell);
+    paint(x,y,light);
   }
 }
 const segmenter=new Intl.Segmenter(undefined,{granularity:"grapheme"});

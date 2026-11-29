@@ -41,6 +41,7 @@
           "English"
         ],
         "displayLanguageSelector": true,
+        "installerHooks": "installer/aero.nsh",
         "sidebarImage": "installer/aero-sidebar.bmp",
         "headerImage": "installer/aero-header.bmp"
       }

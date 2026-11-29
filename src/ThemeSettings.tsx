@@ -34,13 +34,13 @@ export function ThemeSettings({audio,visualRef}:{audio:React.ReactNode;visualRef
       <label>{tr("Тема ")}<select value={name} onChange={e=>setState({...state,name:e.target.value as Name})}>
         {names.map(n=><option key={n}>{n}</option>)}</select></label>
       {name==='Aero' && <label>{tr("Прозрачность стекла ")}{state.transparency}%
-        <input aria-label={tr("Прозрачность стекла")} type="range" min="0" max="100" value={state.transparency}
+        <input aria-label={tr("Прозрачность стекла")} type="range" style={{"--fill":(100*(state.transparency-0)/(100-0))+"%"} as React.CSSProperties} min="0" max="100" value={state.transparency}
           onChange={e=>setState({...state,transparency:e.target.valueAsNumber})}/>
       </label>}
       {name==='Custom' && <fieldset>
         {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><label key={k}>{tr(labels[k])}
           <input type="color" value={custom[k]} onChange={e=>edit({[k]:e.target.value})}/></label>)}
-        <label>{tr("Непрозрачность ")}{custom.opacity}% <input type="range" min="0" max="100" value={custom.opacity} onChange={e=>edit({opacity:e.target.valueAsNumber})}/></label>
+        <label>{tr("Непрозрачность ")}{custom.opacity}% <input type="range" style={{"--fill":(100*(custom.opacity-0)/(100-0))+"%"} as React.CSSProperties} min="0" max="100" value={custom.opacity} onChange={e=>edit({opacity:e.target.valueAsNumber})}/></label>
         <label>{tr("Шрифт ")}<select value={custom.font} onChange={e=>edit({font:e.target.value as Palette['font']})}>{fonts.map(f=><option key={f}>{f}</option>)}</select></label>
         <button onClick={async()=>{try{await invoke('export_theme',{json:JSON.stringify({version:1,palette:custom},null,2)});setError('')}catch(e){setError(String(e))}}}>{tr("Экспорт JSON")}</button>
       </fieldset>}

@@ -167,15 +167,19 @@ export function Library({onPlay, busy, current}: {
           onChange={event => {setQuery(event.target.value); setPage(0);}}/>
         <button disabled={scanning} onClick={() => void scan(true)}>{tr("＋ Добавить папку")}</button>
       <button title={tr("Альбомы")} onClick={()=>navigate("albums")}>⊞</button><button title={tr("Треки")} onClick={()=>navigate("tracks")}>☷</button></div>,document.getElementById("library-tools")!)}
-      <div className="library-heading">
-        {album && <button onClick={() => navigate('albums')} aria-label={tr("Назад к альбомам")}>←</button>}
-        <h1>{activeList ? (activeList.id<=2?tr(activeList.name):activeList.name) : album ? album.title || tr('Без альбома') : tr(showAlbums ? 'Альбомы' : 'Треки')}</h1>
+      <div className={album?"library-heading album-heading":"library-heading"}>
+        {album && <button className="album-back" onClick={()=>navigate('albums')} aria-label={tr("Назад к альбомам")}>←</button>}
+        {album && <Cover id={album.cover}/>}
+        <div className="library-heading-copy">
+          <h1>{activeList ? (activeList.id<=2?tr(activeList.name):activeList.name) : album ? album.title || tr('Без альбома') : tr(showAlbums ? 'Альбомы' : 'Треки')}</h1>
+          {album && <small>{[album.artist || tr("Неизвестный исполнитель"),album.count+" "+tr("тр.")].join(" · ")}</small>}
+          {album && list===null && <button onClick={async()=>{if(await edit({queue_album:[album.title,album.artist]}))setReport("Альбом добавлен в очередь")}}>{tr("Альбом в очередь")}</button>}
+        </div>
         {list===null && !showAlbums && <select aria-label={tr("Сортировка")} value={sort}
           onChange={event => {setSort(event.target.value as Sort); setPage(0);}}>
-          {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
+          {Object.entries(sorts).map(([key,label])=><option key={key} value={key}>{tr(label)}</option>)}
         </select>}
       </div>
-      {album && list===null && <button onClick={async()=>{if(await edit({queue_album:[album.title,album.artist]}))setReport("Альбом добавлен в очередь")}}>{tr("Альбом в очередь")}</button>}
       {list!==null && list!==1 && <div className="list-actions"><button onClick={()=>void edit({queue_list:list})}>{tr("Всё в очередь")}</button>
         {list>2 && <button onClick={()=>{setEditing(!editing);setDraft(activeList?.name??'')}}>{tr("Изменить")}</button>}
         {editing && list>2 && <form onSubmit={async e=>{e.preventDefault();if(await edit({rename:[list,draft]}))setEditing(false)}}><input required aria-label={tr("Новое название")} value={draft} onChange={e=>setDraft(e.target.value)}/><button>{tr("Сохранить")}</button><button type="button" onClick={async()=>{if(confirm(tr("Удалить этот плейлист?")) && await edit({delete:list}))navigate("tracks")}}>{tr("Удалить плейлист")}</button></form>}

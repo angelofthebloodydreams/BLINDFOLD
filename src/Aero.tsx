@@ -30,7 +30,7 @@ export function AeroSettings(){
  function update(p:Partial<Appearance>){const next={...a,...p};apply(next);localStorage.setItem(key,JSON.stringify(next));window.dispatchEvent(new Event('aero-settings'))}
  async function pick(){try{if(await invoke<boolean>('choose_background')){update({background:'Custom'});window.dispatchEvent(new Event('aero-image'));fail('')}}catch(e){fail(String(e))}}
  return <fieldset className="studio"><legend>Aero Glass</legend><label>{tr("Фон ")}<select value={a.background} onChange={e=>e.target.value==='Custom'?void pick():update({background:e.target.value})}>{['Nature','Water','Gradient','Custom'].map(n=><option key={n} value={n}>{n==='Custom'?'Custom Background':'Aero '+n}</option>)}</select></label>{a.background==='Custom'&&<button onClick={pick}>{tr("Выбрать изображение")}</button>}
- {controls.map(([key,label,min,max])=><label key={key}>{tr(label)}<input type="range" min={min} max={max} value={a[key]} onChange={e=>update({[key]:e.target.valueAsNumber})}/><output>{a[key]}</output></label>)}
+ {controls.map(([key,label,min,max])=><label key={key}>{tr(label)}<input type="range" style={{"--fill":(100*(a[key]-min)/(max-min))+"%"} as React.CSSProperties} min={min} max={max} value={a[key]} onChange={e=>update({[key]:e.target.valueAsNumber})}/><output>{a[key]}</output></label>)}
  <label>{tr("Акцент ")}<input type="color" value={a.accent} onChange={e=>update({accent:e.target.value})}/></label>
  <label>{tr("Эффекты ")}<select value={a.effects} onChange={e=>update({effects:Number(e.target.value)})}>{['Выкл','Минимально','Сбалансировано','Максимально'].map((n,i)=><option key={n} value={i}>{tr(n)}</option>)}</select></label>{err&&<p role="alert">{errorText(err)}</p>}</fieldset>
 }

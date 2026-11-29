@@ -3,6 +3,7 @@ import {errorText,tr} from './language';
 import {useEffect, useRef, useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 
+import {glyphRenderer} from './glyphRenderer';
 import {ModePicker} from "./ModePicker";
 import {scene,modes,symbols,type Mode,type Frame,type Bitmap} from "./scenes";
 const silentFrame:Frame={spectrum:Array(64).fill(0),wave:Array.from({length:64},()=>[0,0])};
@@ -53,6 +54,14 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
     if(!el || mode==='Выкл') return;
     const ctx=el.getContext('2d');
     if(!ctx) return;
+    const classic = glyphs === ".:-=+*#%@" || !glyphs;
+    let alphabet = glyphs;
+    if (classic && mode === "Terrain") alphabet = "/─\\";
+    if (classic && mode === "Matrix") alphabet = "0123456789ABCDEF";
+    const chars=symbols(alphabet);
+    let atlasKey="";
+    let paint: ReturnType<typeof glyphRenderer>;
+    let grid=new Float32Array(0), depth=new Float32Array(0);
     function draw(){
       if(!el || !ctx || document.hidden) return;
       const width=el.clientWidth, height=el.clientHeight, scale=window.devicePixelRatio;
@@ -60,6 +69,7 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
         el.width=Math.round(width*scale); el.height=Math.round(height*scale);
       }
       ctx.setTransform(scale,0,0,scale,0,0);
+      ctx.globalAlpha=1;
       ctx.clearRect(0,0,width,height);
       const frame=last.current??(track||mode==='Ocean'||mode==='Album ASCII'?silentFrame:null);
       if(!frame) return;
@@ -67,7 +77,8 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
       ctx.fillStyle=getComputedStyle(el).getPropertyValue('--ascii').trim() || '#e6fffc';ctx.font=(pitch*1.5)+'px Consolas, monospace';
       const columns=Math.max(1,Math.floor(width/pitch)), rows=Math.max(1,Math.floor(height/(pitch*1.6)));
       const colors=palettes[palette]??[String(ctx.fillStyle)];
-      const chars=symbols(glyphs);
+      const key=[scale,pitch,...colors].join("|");
+      if(key!==atlasKey){paint=glyphRenderer(ctx,chars,colors,pitch,scale);atlasKey=key}
       if(mode==='Album ASCII'){
         if(!cover)return;
         const fit=Math.min(width/cover.width,height/cover.height);
@@ -78,22 +89,25 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
           const i=(y*cover.width+x)*4,[r,g,b]=cover.data.subarray(i,i+3);
           let lum=Math.max(0,Math.min(1,((r*.2126+g*.7152+b*.0722)/255-.5)*contrast+.5));
           if(invert)lum=1-lum;
-          ctx.fillStyle=original?'rgb('+r+' '+g+' '+b+')':colors[colors.length-1];
+          if(!original){paint(col,row,lum);continue}
+          ctx.fillStyle='rgb('+r+' '+g+' '+b+')';
           ctx.fillText(chars[Math.round(lum*(chars.length-1))],col*cell,(row+1)*cell*1.6,cell);
         }
         return;
       }
-      if(mode!=="Spectrum" && mode!=="Waveform"){scene(ctx,mode,columns,rows,frame,phase.current,glyphs||".:-=+*#%@",cover,pitch,colors);return}
+      if(mode!=="Spectrum" && mode!=="Waveform"){ 
+        if(grid.length!==columns*rows)grid=new Float32Array(columns*rows);
+        if((mode==="Torus"||mode==="Sphere")&&depth.length!==grid.length)depth=new Float32Array(grid.length);
+        scene(mode,columns,rows,frame,phase.current,grid,depth,paint);return}
       for(let x=0;x<columns;x++){
         const band=frame.spectrum[Math.floor(x*frame.spectrum.length/columns)];
         const [low,high]=frame.wave[Math.floor(x*frame.wave.length/columns)];
         for(let y=0;y<rows;y++){
           const level=(rows-y-0.5)/rows;
-          ctx.fillStyle=colors[Math.min(colors.length-1,Math.floor((mode==="Spectrum"?level:Math.abs(level*2-1))*colors.length))];
           if(mode==='Spectrum' && level<=band){
-            ctx.fillText(chars[Math.min(chars.length-1,Math.floor(level*chars.length))],x*cell,(y+1)*cell*1.6);
+            paint(x,y,level);
           }else if(mode==='Waveform' && level>=(1+low)/2-0.5/rows && level<=(1+high)/2+0.5/rows){
-            ctx.fillText(chars[Math.min(chars.length-1,Math.floor(Math.abs(level*2-1)*chars.length))],x*cell,(y+1)*cell*1.6);
+            paint(x,y,Math.abs(level*2-1));
           }
         }
       }
@@ -101,6 +115,7 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
     let active=true;
     let timer:ReturnType<typeof setTimeout>;
     let pending=false;
+    let previousTime=performance.now();
     async function tick(){
       if(!active || pending || !playing || mode==='Album ASCII' || document.hidden)return;
       pending=true;
@@ -109,11 +124,13 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
         if(active && frame && !document.hidden){const previous=last.current;
           frame.spectrum=frame.spectrum.map((v,i)=>Math.min(1,gain*v)*(1-smooth)+(previous?.spectrum[i]??Math.min(1,gain*v))*smooth);
           frame.wave=frame.wave.map(([a,b])=>[Math.max(-1,a*gain),Math.min(1,b*gain)]);
-          phase.current+=Math.max(...frame.spectrum)*2.4/fps;last.current=frame;draw();setError('')}
+          const now=performance.now(),dt=Math.min(.25,(now-previousTime)/1000);
+          previousTime=now;
+          phase.current+=Math.max(...frame.spectrum)*2.4*dt;last.current=frame;draw();setError('')}
       }catch(e){if(active)setError(String(e))}
       finally{pending=false;if(active && !document.hidden)timer=setTimeout(tick,1000/fps)}
     }
-    function visibility(){clearTimeout(timer);if(!document.hidden){draw();void tick()}}
+    function visibility(){clearTimeout(timer);if(!document.hidden){previousTime=performance.now();draw();void tick()}}
     const observer=new ResizeObserver(draw);observer.observe(el);
     document.addEventListener('visibilitychange',visibility);document.addEventListener('blindfold-theme',draw);
     draw();void tick();
@@ -123,14 +140,14 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
     <div><ModePicker mode={mode} select={setMode}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
       const action=document.fullscreenElement?document.exitFullscreen():panel.current?.requestFullscreen();
       action?.catch(e=>setError(String(e)));
-    }}>⛶</button></div>
+    }}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
     {mode!=='Выкл' && <canvas ref={canvas} aria-label={mode}/>}
     {mode==="Album ASCII" && coverId===null && <small>{tr("У трека нет доступной обложки")}</small>}
     {settingsHost&&createPortal(<div className="visual-settings"><label>{tr("Режим визуализации")}<select value={mode} onChange={e=>setMode(e.target.value as Mode)}>{modes.map(m=><option key={m} value={m}>{m==="Ocean"?tr("Морская волна"):tr(m)}</option>)}</select></label>
-      {mode==='Album ASCII'&&<><label>{tr('Контраст')}<input type="range" min=".5" max="2" step=".05" value={contrast} onChange={e=>setContrast(e.target.valueAsNumber)}/></label><label>{tr('Инверсия')}<input type="checkbox" checked={!!invert} onChange={e=>setInvert(+e.target.checked)}/></label><label>{tr('Цвета обложки')}<input type="checkbox" checked={!!original} onChange={e=>setOriginal(+e.target.checked)}/></label></>}<label>FPS <input type="range" min="8" max="40" value={fps} onChange={e=>setFps(e.target.valueAsNumber)}/>{fps}</label>
-      <label>{tr("Чувствительность ")}<input type="range" min="0.5" max="2" step=".05" value={gain} onChange={e=>setGain(e.target.valueAsNumber)}/></label>
-      <label>{tr("Сглаживание ")}<input type="range" min="0" max=".85" step=".05" value={smooth} onChange={e=>setSmooth(e.target.valueAsNumber)}/></label>
-      <label>{tr("Размер символа ")}<input type="range" min="6" max="12" value={cell} onChange={e=>setCell(e.target.valueAsNumber)}/></label>
+      {mode==='Album ASCII'&&<><label>{tr('Контраст')}<input type="range" style={{"--fill":(100*(contrast-0.5)/(2-0.5))+"%"} as React.CSSProperties} min=".5" max="2" step=".05" value={contrast} onChange={e=>setContrast(e.target.valueAsNumber)}/><output>{contrast}</output></label><label>{tr('Инверсия')}<input type="checkbox" checked={!!invert} onChange={e=>setInvert(+e.target.checked)}/></label><label>{tr('Цвета обложки')}<input type="checkbox" checked={!!original} onChange={e=>setOriginal(+e.target.checked)}/></label></>}<label>FPS <input type="range" style={{"--fill":(100*(fps-8)/(40-8))+"%"} as React.CSSProperties} min="8" max="40" value={fps} onChange={e=>setFps(e.target.valueAsNumber)}/><output>{fps}</output></label>
+      <label>{tr("Чувствительность ")}<input type="range" style={{"--fill":(100*(gain-0.5)/(2-0.5))+"%"} as React.CSSProperties} min="0.5" max="2" step=".05" value={gain} onChange={e=>setGain(e.target.valueAsNumber)}/><output>{gain}</output></label>
+      <label>{tr("Сглаживание ")}<input type="range" style={{"--fill":(100*(smooth-0)/(0.85-0))+"%"} as React.CSSProperties} min="0" max=".85" step=".05" value={smooth} onChange={e=>setSmooth(e.target.valueAsNumber)}/><output>{smooth}</output></label>
+      <label>{tr("Размер символа ")}<input type="range" style={{"--fill":(100*(cell-6)/(12-6))+"%"} as React.CSSProperties} min="6" max="12" value={cell} onChange={e=>setCell(e.target.valueAsNumber)}/><output>{cell}</output></label>
       <label>{tr("Палитра ")}<select value={palette} onChange={e=>setPalette(e.target.value)}>{["Цвет темы",...Object.keys(palettes)].map(p=><option key={p} value={p}>{tr(p)}</option>)}</select></label>
       {palette==="Свой цвет" && <input aria-label={tr("Цвет символов")} type="color" value={tint} onChange={e=>setTint(e.target.value)}/>}
       <label>{tr("Набор ")}<select value="" onChange={e=>{if(e.target.value)setGlyphs(e.target.value)}}><option value="">{tr("Выбрать…")}</option><option value="·∘○◌◎◉●">{tr("Пузырьки")}</option><option value="⠁⠃⠇⠏⠟⠿⣿">{tr("Брайль")}</option><option value="·░▒▓█">{tr("Блоки")}</option><option value=".:-=+*#%@">{tr("Классика")}</option></select></label>

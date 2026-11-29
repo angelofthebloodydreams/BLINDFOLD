@@ -13,14 +13,24 @@ export function ocean(cols:number,rows:number,phase:number,bass:number,high:numb
       plot(bez(t,-.12+.43*k,.10+.30*k,.31,.56),bez(t,.88+.10*k,.87,.17+.09*k,.22+.09*k)-lift*t,
         .48+.29*Math.cos(k*27+t*5+phase*.5)+.17*t);
     }
-    for(let j=0;j<=60;j++){
-      const t=j/60;
-      plot(bez(t,.56,.70,.69,.61+.047*k),bez(t,.22+.09*k,.24+.08*k,.42,.45-.09*k)-lift,.55+.42*Math.cos(k*22+t*8)**2);
+    // The lip rolls back into the hollow face; outer fibres travel farther.
+    const radius=.105-.048*k;
+    const centerY=.22+.09*k+radius;
+    for(let j=0;j<=76;j++){
+      const turn=j/76;
+      const angle=turn*(4.18+.18*Math.sin(phase*.65));
+      const curl=radius*(1-.66*turn*turn);
+      plot(.56+curl*Math.sin(angle),centerY-curl*Math.cos(angle)-lift,
+        .49+.45*Math.cos(k*20+turn*7)**2);
     }
   }
-  for(let i=0;i<68;i++){
-    const t=i/67;
-    plot(.40+t*.30,.24+.13*(t-.35)**2-Math.sin(t*Math.PI)*(.5+.5*Math.sin(i*23.42+phase))*(.024+high*.085)-lift,.85);
+  // Staggered spray follows short ballistic arcs above the breaking crest.
+  for(let i=0;i<48;i++){
+    const age=(phase*.23+i*.61803399)%1;
+    const spread=.5+.5*Math.sin(i*19.73);
+    plot(.48+.12*spread+age*(.03+.09*spread),
+      .24-lift-4*age*(1-age)*(.025+.055*spread+.065*high)+age*age*.07,
+      .32+.59*(1-age)*spread);
   }
   for(let x=0;x<w;x++){
     const u=x/w;
@@ -35,7 +45,10 @@ export function ocean(cols:number,rows:number,phase:number,bass:number,high:numb
     }
     for(let line=0;line<9;line++){
       const ripple=Math.sin(u*13+phase+line)*.014+Math.sin(u*31-phase)*high*.009;
-      if(Math.sin(u*20+line*2.6+phase)>-.55)plot(u,.79+line*.023+ripple,.42+.28*Math.cos(u*21+line));
+      const depth=line/8;
+      const glint=Math.cos(u*21+line+phase*.3);
+      if(Math.sin(u*(31-15*depth)+line*2.6+phase)>-.3)
+        plot(u,.76+.21*depth*depth+ripple*(.4+depth),.25+.26*depth+.20*glint);
     }
   }
 }
