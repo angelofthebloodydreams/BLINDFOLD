@@ -3,3 +3,8 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 *.log
+
+# Local development notes
+/AGENTS.md
+/ROADMAP.md
+/PROJECT_IMMERSION.md
