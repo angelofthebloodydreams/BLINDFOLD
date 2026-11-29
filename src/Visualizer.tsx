@@ -15,11 +15,11 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
   const [mode,setMode]=useState<Mode>(()=>modes.find(m=>m===localStorage.getItem("blindfold.visual.mode"))??"Ocean");
   const [fps,setFps]=useState(()=>setting("fps",25,8,40));
   const [gain,setGain]=useState(()=>setting("gain",1,0.5,2));
-  const [cell,setCell]=useState(()=>setting("cell",8,6,12));
+  const [cell,setCell]=useState(()=>setting("cell",9,6,12));
   const [smooth,setSmooth]=useState(()=>setting("smooth",0.25,0,0.85));
   const [glyphs,setGlyphs]=useState(()=>localStorage.getItem("blindfold.visual.glyphs")||".:-=+*#%@");
   const [cover,setCover]=useState<Bitmap|null>(null);
-  const [contrast,setContrast]=useState(()=>setting("contrast",1,0.5,2));
+  const [contrast,setContrast]=useState(()=>setting("contrast",1.25,0.5,2));
   const [invert,setInvert]=useState(()=>setting("invert",0,0,1));
   const [original,setOriginal]=useState(()=>setting("original",1,0,1));
   const phase=useRef(0);

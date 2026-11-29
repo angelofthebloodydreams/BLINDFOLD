@@ -178,3 +178,23 @@ html[data-theme] body{padding:0}html[data-theme] .redesigned{height:100dvh;min-h
  [data-theme=Aero] .dock .audio-output small{font-size:10px}
  [data-theme=Aero] .album-heading .cover{width:48px}
 }
+[data-theme=Aero] .redesigned .library-nav {
+  background: linear-gradient(155deg, #064364e8, #08546cd6 58%, #155d64d9);
+}
+[data-theme=Aero] .library-nav > button:not([aria-pressed=true]) {
+  color: #fff;
+  text-shadow: 0 1px 2px #002846bd;
+}
+[data-theme=Aero] .redesigned .album-card strong {
+  -webkit-line-clamp: 3;
+}
+[data-theme=Aero] .album-card :is(strong,small),
+[data-theme=Aero] .dock :is(strong,small) {
+  color: #082d40;
+  text-shadow: 0 1px 2px #e2fbff;
+}
+[data-theme=Aero] .dock .timeline input[type=range]::-webkit-slider-runnable-track {
+  height: 9px;
+  background: linear-gradient(to right, #096775 0 var(--fill,0%), #99c6cf var(--fill,0%) 100%);
+}
+[data-theme=Aero] .dock .timeline input[type=range]::-webkit-slider-thumb { margin-top: -3px; }

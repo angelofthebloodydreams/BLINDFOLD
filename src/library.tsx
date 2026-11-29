@@ -151,7 +151,7 @@ export function Library({onPlay, busy, current}: {
       <button aria-pressed={list===null && mode === 'albums'} onClick={() => navigate('albums')}><NavIcon name="albums"/>{tr("Альбомы")}</button>
       <button aria-pressed={list===null && mode === 'tracks'} onClick={() => navigate('tracks')}><NavIcon name="tracks"/>{tr("Треки")}</button>
       {lists.map(item=><button key={item.id} aria-pressed={list===item.id} onClick={()=>{setList(item.id);setAlbum(null);setPage(0);setEditing(false);setQuery('')}}><NavIcon name={item.id===1?"queue":item.id===2?"heart":"list"}/>{item.id<=2?tr(item.name):item.name} · {item.count}</button>)}
-      <button onClick={()=>{setDraft('');setCreating(!creating)}}><NavIcon name="add"/>{tr("＋ Плейлист").replace("＋ ","")}</button>
+      <button onClick={()=>{setDraft('');setCreating(!creating)}}><NavIcon name="add"/>{tr("Плейлисты")}</button>
       {creating && <dialog className="theme-dialog playlist-dialog" ref={node=>{playlistDialog.current=node;if(node&&!node.open)node.showModal()}} aria-labelledby="playlist-heading" onClose={()=>setCreating(false)}>
         <form noValidate onSubmit={async e=>{e.preventDefault();const name=draft.trim();if(name && await edit({create:name}))playlistDialog.current?.close()}}>
           <h2 id="playlist-heading">{tr("Новый плейлист")}</h2>
@@ -159,13 +159,13 @@ export function Library({onPlay, busy, current}: {
           {error&&<small role="alert">{errorText(error)}</small>}
           <div><button type="button" onClick={()=>playlistDialog.current?.close()}>{tr("Отмена")}</button><button disabled={!draft.trim()}>{tr("Создать")}</button></div>
         </form></dialog>}
-      <button disabled={scanning} onClick={() => void scan(false)}><NavIcon name="refresh"/>{tr("Обновить папки")}</button>
     <button className="settings-launch" onClick={()=>document.querySelector<HTMLDialogElement>("#player-settings")?.showModal()}><NavIcon name="settings"/>{tr("Настройки")}</button></nav>
     <section ref={section} data-result-key={resultKey} className="library-content" aria-label={tr("Музыкальная коллекция")}>
       {document.getElementById("library-tools")&&createPortal(<div className="library-toolbar">
         <input type="search" aria-label={tr("Поиск по медиатеке")} placeholder={tr("Поиск по медиатеке…")} value={query}
           onChange={event => {setQuery(event.target.value); setPage(0);}}/>
         <button disabled={scanning} onClick={() => void scan(true)}>{tr("＋ Добавить папку")}</button>
+        <button disabled={scanning} aria-label={tr("Обновить папки")} title={tr("Обновить папки")} onClick={()=>void scan(false)}><NavIcon name="refresh"/></button>
       <button title={tr("Альбомы")} onClick={()=>navigate("albums")}>⊞</button><button title={tr("Треки")} onClick={()=>navigate("tracks")}>☷</button></div>,document.getElementById("library-tools")!)}
       <div className={album?"library-heading album-heading":"library-heading"}>
         {album && <button className="album-back" onClick={()=>navigate('albums')} aria-label={tr("Назад к альбомам")}>←</button>}
