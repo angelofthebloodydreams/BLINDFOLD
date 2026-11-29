@@ -7,21 +7,17 @@
 
 A Windows music player for local FLAC, MP3 and WAV files. Browse album covers behind Aero glass and watch the ASCII display move with your music.
 
-For listeners who remember Winamp’s visualizations, BLINDFOLD pairs a local album collection with a live display drawn entirely in text characters.
+If you use foobar2000 or AIMP, the reason to try BLINDFOLD is its album-and-visualizer view. Pick a record and keep its artwork beside a live ASCII scene, or expand the scene to fill the screen.
 
 **[Download for Windows x64](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.0/BLINDFOLD_0.1.0_x64-setup.exe)** · [Release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.0)
+
+Windows x64 · WebView2 Runtime · Unsigned installer
+
+### Watch the visualizer
 
 [Watch the scenes with sound · 13 s, MP4](https://cdn.jsdelivr.net/gh/angelofthebloodydreams/BLINDFOLD@006d75cf98de15c87478ac638889cdff37b2d8e2/docs/scenes.mp4) — Ocean, Terrain and Matrix rendered from the spectrum of an original instrumental loop.
 
 ![Album library and the Ocean visualizer](docs/aero-preview.png)
-
-## Inside the visualizer
-
-| Ocean | Terrain | Matrix |
-|:---:|:---:|:---:|
-| ![Breaking wave](docs/ocean.gif) | ![Layered ridgelines](docs/terrain.gif) | ![Falling glyphs](docs/matrix.gif) |
-
-These loops use the player’s scene engine with a synthetic input. During playback the music drives the animation. You can change the palette, glyph size and sensitivity.
 
 ## First listen
 
@@ -49,11 +45,13 @@ The release targets **Windows x64** and uses WebView2 Runtime and a Windows audi
 
 **Installer signature.** The v0.1.0 installer is unsigned. Windows may display a SmartScreen warning. The release notes include the SHA-256 checksum.
 
-## Known limitations and feedback
+## Known issues and limitations
 
 Mixed-DPI monitor transitions, physical audio-device disconnection and a full install/uninstall cycle on a clean Windows system still need validation. [Report a bug or suggest an improvement](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose). English and Russian reports are welcome.
 
-[Follow the post-release testing checklist](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/1).
+### Roadmap after v0.1.0
+
+The next validation work covers Windows installation, device changes and performance with large libraries. [Track progress in the pinned roadmap](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/1).
 
 [Build guide (Russian)](docs/guide.md) · [Changelog (Russian)](docs/CHANGELOG.md)
 
@@ -69,21 +67,17 @@ BLINDFOLD’s original code and documentation use the [MIT License](LICENSE). Th
 
 Музыкальный плеер для Windows с интерфейсом Frutiger Aero. Соберите локальные FLAC, MP3 и WAV в медиатеку и слушайте их под ASCII-анимацию, которая реагирует на музыку.
 
-Если вам нравились визуализации Winamp, здесь можно так же наблюдать за музыкой: рядом с коллекцией альбомов работает дисплей, на котором вся сцена нарисована символами.
+Если вы слушаете музыку в foobar2000 или AIMP, повод попробовать BLINDFOLD — его экран прослушивания. Можно листать обложки рядом с живой ASCII-сценой или развернуть сцену на весь экран.
 
 **[Скачать для Windows x64](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.0/BLINDFOLD_0.1.0_x64-setup.exe)** · [Релиз 0.1.0](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.0) · [Руководство](docs/guide.md)
+
+Windows x64 · WebView2 Runtime · Установщик без цифровой подписи
+
+### Визуализатор со звуком
 
 [Посмотреть со звуком · 13 секунд, MP4](https://cdn.jsdelivr.net/gh/angelofthebloodydreams/BLINDFOLD@006d75cf98de15c87478ac638889cdff37b2d8e2/docs/scenes.mp4) — движок рисует волну, рельеф и Matrix по спектру оригинальной инструментальной миниатюры.
 
 ![Медиатека BLINDFOLD и ASCII-визуализация «Морская волна»](docs/aero-preview.png)
-
-## Визуализатор в движении
-
-| Морская волна | Terrain | Matrix |
-|:---:|:---:|:---:|
-| ![Закрученный гребень и брызги](docs/ocean.gif) | ![Слои рельефа из наклонных штрихов](docs/terrain.gif) | ![Падающие столбцы знаков](docs/matrix.gif) |
-
-Эти короткие циклы построены движком BLINDFOLD на тестовом сигнале. При воспроизведении движение зависит от вашего трека.
 
 ## В плеере
 
@@ -122,11 +116,13 @@ BLINDFOLD’s original code and documentation use the [MIT License](LICENSE). Th
 
 **Подпись установщика.** У версии 0.1.0 нет цифровой подписи. Windows может показать предупреждение SmartScreen. Контрольная сумма SHA-256 указана на странице релиза.
 
-## Известные ограничения и обратная связь
+## Известные проблемы и ограничения
 
 Требуют проверки перенос окна между мониторами с разным масштабом, физическое отключение аудиоустройства и полный цикл установки и удаления на чистой Windows. [Сообщить об ошибке или предложить улучшение](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) можно на русском или английском.
 
-[Что проверяем после релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/1).
+### План после версии 0.1.0
+
+Ближайшие проверки охватывают установку на Windows, смену устройств и производительность больших медиатек. [Ход работы в закреплённом плане](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/1).
 
 ## Для разработки
 
