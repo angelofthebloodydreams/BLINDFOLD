@@ -2,7 +2,7 @@
 
 [Русский](#русский)
 
-Blindfold currently plays local FLAC, MP3 and WAV. The library, audio output, editable themes and reactive ASCII scenes are already available. See the [README](../README.md) for the published release and [v0.1.2 notes](v0.1.2.md) for changes in preparation.
+Blindfold currently plays local FLAC, MP3 and WAV. The library, audio output, editable themes and reactive ASCII scenes are already available. The current release is [v0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.2). It adds signed updates, scan progress with safe cancellation, and playback stability fixes. [Release notes](v0.1.2.md)
 
 | Planned direction | Scope |
 | --- | --- |
@@ -20,7 +20,7 @@ Compatibility work includes physical audio-device disconnection, mixed-DPI displ
 
 [English](#blindfold-roadmap)
 
-Blindfold уже воспроизводит локальные FLAC, MP3 и WAV. Работают медиатека, настройки вывода и оформления, а также ASCII-сцены с реакцией на музыку. [Опубликованная версия](../README.md#русский) · [Изменения в подготовке](v0.1.2.md#русский)
+Blindfold уже воспроизводит локальные FLAC, MP3 и WAV. Работают медиатека, настройки вывода и оформления, а также ASCII-сцены с реакцией на музыку. В текущей версии [v0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.2) добавлены подписанные обновления, прогресс и безопасная отмена сканирования, а также исправления воспроизведения. [Список изменений](v0.1.2.md#русский)
 
 | Направление в планах | Что входит |
 | --- | --- |

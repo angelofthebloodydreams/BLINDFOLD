@@ -10,7 +10,7 @@ Blindfold explores **The Future We Lost** through the glass, chrome and individu
 
 [![Download for Windows x64](docs/identity/download-en.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-[Direct download for 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)
+[Direct download for 0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.2/Blindfold_0.1.2_x64-setup.exe)
 
 ## Inside the player
 
@@ -28,7 +28,7 @@ The screenshots use an isolated demo library and update feed. The GIFs show the 
 
 ## What's new in v0.1.2
 
-In preparation. Seven stability fixes cover output, queue navigation, session recovery, library indexing and visualizer behavior. Library scans show actual progress and can be safely cancelled. The updater displays release notes and verifies downloads before offering installation. The app has a new glass icon and the display name **Blindfold**.
+Seven stability fixes cover output, queue navigation, session recovery, library indexing and visualizer behavior. Library scans show actual progress and can be safely cancelled. The updater displays release notes and verifies downloads before offering installation. The app has a new glass icon and the display name **Blindfold**.
 
 ![What's New dialog from the v0.1.2 development build](docs/blindfold-whats-new.png)
 
@@ -53,12 +53,12 @@ Planned development directions.
 ## Requirements and participation
 
 - Windows x64 with WebView2 Runtime and an audio output device. Tested on Windows 11 x64. Minimum CPU, RAM and GPU requirements are still unmeasured.
-- The published 0.1.1 installer has no Windows publisher signature. Its [release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1) include a SHA-256 checksum. Tauri update signing and Windows Authenticode are separate.
+- The 0.1.2 installer has no Windows publisher signature. Its [release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.2) include a SHA-256 checksum. Tauri update signing and Windows Authenticode are separate.
 - Sample-accurate gapless playback has not been verified. CUE import and ReplayGain are not implemented. See the [roadmap](docs/ROADMAP.md) for compatibility checks still pending.
 
 [Report a bug or suggest an idea](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Contributing](docs/CONTRIBUTING.md) · [Setup and build guide (RU)](docs/guide.md)
 
-Original code and documentation are licensed under [MIT](LICENSE). Dependencies retain their own licenses. [Third-party notices for 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).
+Original code and documentation are licensed under [MIT](LICENSE). Dependencies retain their own licenses. [Third-party notices for 0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.2/Blindfold-0.1.2-notices.zip).
 
 ---
 
@@ -72,7 +72,7 @@ Blindfold — бесплатный музыкальный плеер для Wind
 
 [![Скачать для Windows x64](docs/identity/download-ru.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-[Прямая загрузка 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)
+[Прямая загрузка 0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.2/Blindfold_0.1.2_x64-setup.exe)
 
 ## В плеере
 
@@ -90,7 +90,7 @@ Blindfold — бесплатный музыкальный плеер для Wind
 
 ## Что нового в v0.1.2
 
-Версия готовится к выпуску. Семь исправлений охватывают аудиовывод, переходы по очереди, восстановление сеанса, индексацию медиатеки и поведение визуализатора. Сканирование показывает реальный прогресс и поддерживает безопасную отмену. Встроенный updater показывает список изменений и проверяет скачанный установщик перед установкой. У плеера новая стеклянная иконка и отображаемое имя **Blindfold**.
+Семь исправлений охватывают аудиовывод, переходы по очереди, восстановление сеанса, индексацию медиатеки и поведение визуализатора. Сканирование показывает реальный прогресс и поддерживает безопасную отмену. Встроенный updater показывает список изменений и проверяет скачанный установщик перед установкой. У плеера новая стеклянная иконка и отображаемое имя **Blindfold**.
 
 ![Окно «Что нового?» из сборки разработки v0.1.2](docs/blindfold-whats-new-ru.png)
 
@@ -115,9 +115,9 @@ Blindfold — бесплатный музыкальный плеер для Wind
 ## Требования и участие
 
 - Windows x64, WebView2 Runtime и устройство аудиовывода. Проверено на Windows 11 x64. Минимальные требования к CPU, памяти и GPU пока не измерены.
-- У опубликованного установщика 0.1.1 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
+- У установщика 0.1.2 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.2). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
 - Точный gapless пока не подтверждён. Импорт CUE и ReplayGain пока не реализованы. Оставшиеся проверки совместимости перечислены [в дорожной карте](docs/ROADMAP.md#русский).
 
 [Сообщить об ошибке или предложить идею](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Участие в разработке](docs/CONTRIBUTING.md) · [Руководство](docs/guide.md)
 
-Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).
+Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.2/Blindfold-0.1.2-notices.zip).
