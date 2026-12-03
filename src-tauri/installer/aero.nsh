@@ -24,9 +24,9 @@ Function BlindfoldWelcomeClosed
   ${NSD_FreeImage} $AeroWaterBitmap
 FunctionEnd
 
-LangString BlindfoldWelcome 1049 "Добро пожаловать в BLINDFOLD"
-LangString BlindfoldIntro 1049 "Close your eyes. Open your ears.$\r$\n$\r$\nУстановите плеер для своей музыкальной коллекции. На следующем шаге можно выбрать папку для BLINDFOLD."
-LangString BlindfoldReady 1049 "BLINDFOLD готов к работе"
-LangString BlindfoldWelcome 1033 "Welcome to BLINDFOLD"
-LangString BlindfoldIntro 1033 "Close your eyes. Open your ears.$\r$\n$\r$\nInstall the player for your music collection. Continue to choose where to install BLINDFOLD."
-LangString BlindfoldReady 1033 "BLINDFOLD is ready"
+LangString BlindfoldWelcome 1049 "Добро пожаловать в Blindfold"
+LangString BlindfoldIntro 1049 "Close your eyes. Open your ears.$\r$\n$\r$\nУстановите плеер для своей музыкальной коллекции. На следующем шаге можно выбрать папку для Blindfold."
+LangString BlindfoldReady 1049 "Blindfold готов к работе"
+LangString BlindfoldWelcome 1033 "Welcome to Blindfold"
+LangString BlindfoldIntro 1033 "Close your eyes. Open your ears.$\r$\n$\r$\nInstall the player for your music collection. Continue to choose where to install Blindfold."
+LangString BlindfoldReady 1033 "Blindfold is ready"

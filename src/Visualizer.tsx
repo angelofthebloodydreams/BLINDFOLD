@@ -11,7 +11,7 @@ function setting(key:string,fallback:number,min:number,max:number){
   const raw=localStorage.getItem("blindfold.visual."+key);
   const n=raw===null?fallback:Number(raw);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
 }
-export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:HTMLDivElement|null;playing:boolean; track:string;coverId:number|null}) {
+export function Visualizer({settingsHost,playing,minimized, track,coverId}: {settingsHost:HTMLDivElement|null;playing:boolean; minimized:boolean; track:string;coverId:number|null}) {
   const [mode,setMode]=useState<Mode>(()=>modes.find(m=>m===localStorage.getItem("blindfold.visual.mode"))??"Ocean");
   const [fps,setFps]=useState(()=>setting("fps",25,8,40));
   const [gain,setGain]=useState(()=>setting("gain",1,0.5,2));
@@ -51,7 +51,7 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
   useEffect(()=>{last.current=null},[track]);
   useEffect(()=>{
     const el=canvas.current;
-    if(!el || mode==='Выкл') return;
+    if(!el || minimized || mode==='Выкл') return;
     const ctx=el.getContext('2d');
     if(!ctx) return;
     const classic = glyphs === ".:-=+*#%@" || !glyphs;
@@ -135,7 +135,7 @@ export function Visualizer({settingsHost,playing, track,coverId}: {settingsHost:
     document.addEventListener('visibilitychange',visibility);document.addEventListener('blindfold-theme',draw);
     draw();void tick();
     return ()=>{active=false;clearTimeout(timer);observer.disconnect();document.removeEventListener('blindfold-theme',draw);document.removeEventListener('visibilitychange',visibility)};
-  },[mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original]);
+  },[minimized,mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original]);
   return <section className="visualizer" ref={panel} data-off={mode==='Выкл'}>
     <div><ModePicker mode={mode} select={setMode}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
       const action=document.fullscreenElement?document.exitFullscreen():panel.current?.requestFullscreen();

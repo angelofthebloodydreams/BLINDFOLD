@@ -36,7 +36,13 @@ pub fn initialize(path: &Path) -> Result<(), String> {
         INSERT OR IGNORE INTO lists VALUES(1,'Очередь'),(2,'Избранное');
         CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY AUTOINCREMENT,list INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,track INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, UNIQUE(list,track));
         CREATE TABLE IF NOT EXISTS last_track(slot INTEGER PRIMARY KEY CHECK(slot=1),path TEXT NOT NULL,track INTEGER REFERENCES tracks(id) ON DELETE SET NULL);
-        PRAGMA user_version=2;
+        CREATE TABLE IF NOT EXISTS removed_queue_position(slot INTEGER PRIMARY KEY CHECK(slot=1),track INTEGER NOT NULL,position INTEGER NOT NULL);
+        CREATE TRIGGER IF NOT EXISTS remember_removed_queue_position BEFORE DELETE ON entries
+        WHEN OLD.list=1 AND OLD.track=(SELECT track FROM last_track WHERE slot=1)
+        BEGIN INSERT OR REPLACE INTO removed_queue_position VALUES(1,OLD.track,OLD.id); END;
+        CREATE TRIGGER IF NOT EXISTS reset_queue_position AFTER INSERT ON last_track
+        BEGIN DELETE FROM removed_queue_position; END;
+        PRAGMA user_version=3;
         COMMIT;
     ").map_err(error)
 }

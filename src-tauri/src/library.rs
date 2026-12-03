@@ -3,139 +3,316 @@ use rodio::Decoder;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use std::{
+    collections::BTreeSet,
     fs::File,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::atomic::{AtomicU8, Ordering},
+    time::{Duration, Instant},
 };
 use walkdir::WalkDir;
 
+const IDLE: u8 = 0;
+const SCANNING: u8 = 1;
+const CANCELLED: u8 = 2;
+const COMMITTING: u8 = 3;
+
 pub struct Library {
     pub path: PathBuf,
-    scan: Mutex<()>,
+    scan: AtomicU8,
 }
 
-#[derive(Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 pub struct ScanReport {
+    pub processed: usize,
     indexed: u64,
     skipped: u64,
     unavailable: u32,
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScanStage {
+    Discovering,
+    Reading,
+    Saving,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum ScanEvent {
+    Progress {
+        stage: ScanStage,
+        processed: usize,
+        total: Option<usize>,
+        found: usize,
+    },
+    Completed {
+        report: ScanReport,
+    },
+    Cancelled,
+    Failed {
+        error: String,
+    },
+}
+
+struct Root {
+    path: String,
+    files: Vec<PathBuf>,
+    complete: bool,
+}
+
+enum FileUpdate {
+    Unchanged(i64),
+    Unreadable(String),
+    Read {
+        path: String,
+        modified: String,
+        bytes: i64,
+        tags: Box<metadata::Metadata>,
+    },
+}
+
+pub struct ScanJob<'a>(&'a Library);
+
+impl Drop for ScanJob<'_> {
+    fn drop(&mut self) {
+        self.0.scan.store(IDLE, Ordering::Release);
+    }
 }
 
 impl Library {
     pub fn new(path: PathBuf) -> Self {
         Self {
             path,
-            scan: Mutex::new(()),
+            scan: AtomicU8::new(IDLE),
         }
     }
 
-    pub fn scan(&self, added: Option<PathBuf>) -> Result<ScanReport, String> {
+    pub fn begin_scan(&self) -> Result<ScanJob<'_>, String> {
+        self.scan
+            .compare_exchange(IDLE, SCANNING, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "Сканирование уже выполняется".to_owned())?;
+        Ok(ScanJob(self))
+    }
+
+    pub fn cancel_scan(&self) -> bool {
+        self.scan
+            .compare_exchange(SCANNING, CANCELLED, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+
+    #[cfg(test)]
+    fn scan(&self, added: Option<PathBuf>) -> Result<ScanReport, String> {
         self.scan_paths(added.into_iter().collect())
     }
-    pub fn scan_paths(&self, paths: Vec<PathBuf>) -> Result<ScanReport, String> {
-        let _guard = self
-            .scan
-            .lock()
-            .map_err(|_| "Ошибка состояния сканирования")?;
-        let mut db = db::connect(&self.path)?;
-        for path in paths {
-            let root = path
-                .canonicalize()
-                .map_err(|e| format!("Папка недоступна: {e}"))?;
-            db.execute(
-                "INSERT OR IGNORE INTO roots VALUES (?1)",
-                [root.to_string_lossy().as_ref()],
-            )
-            .map_err(db::error)?;
+
+    #[cfg(test)]
+    fn scan_paths(&self, paths: Vec<PathBuf>) -> Result<ScanReport, String> {
+        self.begin_scan()?.index(paths, |_| {})
+    }
+}
+
+impl ScanJob<'_> {
+    pub fn run(self, paths: Vec<PathBuf>, emit: impl Fn(ScanEvent)) {
+        let result = self.index(paths, &emit);
+        emit(match result {
+            Ok(report) => ScanEvent::Completed { report },
+            Err(_) if self.0.scan.load(Ordering::Acquire) == CANCELLED => ScanEvent::Cancelled,
+            Err(error) => ScanEvent::Failed { error },
+        });
+    }
+
+    fn check_cancelled(&self) -> Result<(), String> {
+        if self.0.scan.load(Ordering::Acquire) == CANCELLED {
+            return Err("Сканирование отменено".into());
         }
-        let roots = {
-            let mut stmt = db
-                .prepare("SELECT path FROM roots ORDER BY path")
-                .map_err(db::error)?;
-            let rows = stmt
+        Ok(())
+    }
+
+    fn index(&self, paths: Vec<PathBuf>, emit: impl Fn(ScanEvent)) -> Result<ScanReport, String> {
+        let mut last_emit = Instant::now();
+        let mut progress = |stage, processed, total, found, force| {
+            if force || last_emit.elapsed() >= Duration::from_millis(100) {
+                last_emit = Instant::now();
+                emit(ScanEvent::Progress {
+                    stage,
+                    processed,
+                    total,
+                    found,
+                });
+            }
+        };
+        progress(ScanStage::Discovering, 0, None, 0, true);
+        let mut db = db::connect(&self.0.path)?;
+        let added = paths
+            .into_iter()
+            .map(|path| {
+                self.check_cancelled()?;
+                path.canonicalize()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .map_err(|e| format!("Папка недоступна: {e}"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut roots = {
+            let mut query = db.prepare("SELECT path FROM roots").map_err(db::error)?;
+            let rows = query
                 .query_map([], |r| r.get::<_, String>(0))
                 .map_err(db::error)?;
-            rows.collect::<Result<Vec<_>, _>>().map_err(db::error)?
+            rows.collect::<Result<BTreeSet<_>, _>>()
+                .map_err(db::error)?
         };
+        roots.extend(added.iter().cloned());
+
         let mut report = ScanReport::default();
-        for root in roots {
-            scan_root(&mut db, &root, &mut report)?;
+        let mut found = 0;
+        let mut discovered = Vec::new();
+        for path in roots {
+            self.check_cancelled()?;
+            if !Path::new(&path).exists() {
+                report.unavailable += 1;
+                continue;
+            }
+            let mut root = Root {
+                path,
+                files: Vec::new(),
+                complete: true,
+            };
+            for entry in WalkDir::new(&root.path).follow_links(false) {
+                self.check_cancelled()?;
+                match entry {
+                    Ok(entry) if entry.file_type().is_file() && supported(entry.path()) => {
+                        root.files.push(entry.into_path());
+                        found += 1;
+                    }
+                    Ok(_) => {}
+                    Err(_) => {
+                        root.complete = false;
+                        report.skipped += 1;
+                    }
+                }
+                progress(ScanStage::Discovering, 0, None, found, false);
+            }
+            discovered.push(root);
         }
+
+        // Decode tags before taking a write lock, so the player can still use the library.
+        progress(ScanStage::Reading, 0, Some(found), found, true);
+        let mut updates = Vec::with_capacity(discovered.len());
+        for root in &mut discovered {
+            let mut files = Vec::with_capacity(root.files.len());
+            for file in std::mem::take(&mut root.files) {
+                self.check_cancelled()?;
+                if let Some((path, modified, bytes)) = file_stamp(&file) {
+                    if let Some(id) =
+                        db::known_track(&db, &path, &modified, bytes).map_err(db::error)?
+                    {
+                        files.push(FileUpdate::Unchanged(id));
+                    } else if let Some(tags) = readable_metadata(&file) {
+                        files.push(FileUpdate::Read {
+                            path,
+                            modified,
+                            bytes,
+                            tags: Box::new(tags),
+                        });
+                    } else {
+                        report.skipped += 1;
+                        files.push(FileUpdate::Unreadable(path));
+                    }
+                } else {
+                    root.complete = false;
+                    report.skipped += 1;
+                }
+                report.processed += 1;
+                progress(
+                    ScanStage::Reading,
+                    report.processed,
+                    Some(found),
+                    found,
+                    false,
+                );
+            }
+            updates.push(files);
+        }
+
+        self.check_cancelled()?;
+        progress(
+            ScanStage::Saving,
+            report.processed,
+            Some(found),
+            found,
+            true,
+        );
+        let tx = db.transaction().map_err(db::error)?;
+        tx.execute_batch("CREATE TEMP TABLE seen (id INTEGER PRIMARY KEY);")
+            .map_err(db::error)?;
+        for path in added {
+            tx.execute("INSERT OR IGNORE INTO roots VALUES (?1)", [path])
+                .map_err(db::error)?;
+        }
+        for (root, files) in discovered.into_iter().zip(updates) {
+            self.check_cancelled()?;
+            tx.execute("DELETE FROM seen", []).map_err(db::error)?;
+            for file in files {
+                self.check_cancelled()?;
+                let id = match file {
+                    FileUpdate::Unchanged(id) => id,
+                    FileUpdate::Read {
+                        path,
+                        modified,
+                        bytes,
+                        tags,
+                    } => upsert(&tx, &path, &modified, bytes, *tags).map_err(db::error)?,
+                    FileUpdate::Unreadable(path) => {
+                        // Keep the existing track and its list memberships during a tag rewrite.
+                        tx.execute(
+                            "INSERT OR IGNORE INTO seen SELECT id FROM tracks WHERE path=?1",
+                            [path],
+                        )
+                        .map_err(db::error)?;
+                        continue;
+                    }
+                };
+                tx.execute("INSERT OR IGNORE INTO seen VALUES (?1)", [id])
+                    .map_err(db::error)?;
+                report.indexed += tx
+                    .execute(
+                        "INSERT OR IGNORE INTO membership VALUES (?1,?2)",
+                        params![root.path, id],
+                    )
+                    .map_err(db::error)? as u64;
+            }
+            if root.complete && Path::new(&root.path).exists() {
+                tx.execute(
+                    "DELETE FROM membership WHERE root=?1 AND track NOT IN (SELECT id FROM seen)",
+                    [&root.path],
+                )
+                .map_err(db::error)?;
+            }
+        }
+        tx.execute("DELETE FROM tracks WHERE NOT EXISTS (SELECT 1 FROM membership m WHERE m.track=tracks.id)", []).map_err(db::error)?;
+        tx.execute(
+            "DELETE FROM covers WHERE NOT EXISTS (SELECT 1 FROM tracks WHERE cover=covers.id)",
+            [],
+        )
+        .map_err(db::error)?;
+        // A successful cancel is always followed by rollback, including during saving.
+        self.0
+            .scan
+            .compare_exchange(SCANNING, COMMITTING, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "Сканирование отменено".to_owned())?;
+        tx.commit().map_err(db::error)?;
         Ok(report)
     }
 }
 
-fn scan_root(db: &mut Connection, root: &str, report: &mut ScanReport) -> Result<(), String> {
-    if !Path::new(root).exists() {
-        report.unavailable += 1;
-        return Ok(());
-    }
-    let tx = db.transaction().map_err(db::error)?;
-    tx.execute_batch(
-        "CREATE TEMP TABLE IF NOT EXISTS seen (id INTEGER PRIMARY KEY); DELETE FROM seen;",
-    )
-    .map_err(db::error)?;
-    let mut complete = true;
-    for entry in WalkDir::new(root).follow_links(false) {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(_) => {
-                complete = false;
-                report.skipped += 1;
-                continue;
-            }
-        };
-        let path = entry.path();
-        if !entry.file_type().is_file()
-            || !path
-                .extension()
-                .and_then(|x| x.to_str())
-                .is_some_and(|ext| {
-                    ["flac", "mp3", "wav"]
-                        .iter()
-                        .any(|candidate| ext.eq_ignore_ascii_case(candidate))
-                })
-        {
-            continue;
-        }
-        let Some((path, modified, bytes)) = file_stamp(path) else {
-            complete = false;
-            report.skipped += 1;
-            continue;
-        };
-        let id = match db::known_track(&tx, &path, &modified, bytes).map_err(db::error)? {
-            Some(id) => id,
-            None => {
-                let Some(tags) = readable_metadata(Path::new(&path)) else {
-                    report.skipped += 1;
-                    continue;
-                };
-                upsert(&tx, &path, &modified, bytes, tags).map_err(db::error)?
-            }
-        };
-        tx.execute("INSERT OR IGNORE INTO seen VALUES (?1)", [id])
-            .map_err(db::error)?;
-        report.indexed += tx
-            .execute(
-                "INSERT OR IGNORE INTO membership VALUES (?1,?2)",
-                params![root, id],
-            )
-            .map_err(db::error)? as u64;
-    }
-    if complete {
-        tx.execute(
-            "DELETE FROM membership WHERE root=?1 AND track NOT IN (SELECT id FROM seen)",
-            [root],
-        )
-        .map_err(db::error)?;
-        tx.execute("DELETE FROM tracks WHERE NOT EXISTS (SELECT 1 FROM membership m WHERE m.track=tracks.id)", []).map_err(db::error)?;
-    }
-    tx.execute(
-        "DELETE FROM covers WHERE NOT EXISTS (SELECT 1 FROM tracks WHERE cover=covers.id)",
-        [],
-    )
-    .map_err(db::error)?;
-    tx.commit().map_err(db::error)
+fn supported(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            ["flac", "mp3", "wav"]
+                .iter()
+                .any(|candidate| ext.eq_ignore_ascii_case(candidate))
+        })
 }
 
 fn file_stamp(path: &Path) -> Option<(String, String, i64)> {

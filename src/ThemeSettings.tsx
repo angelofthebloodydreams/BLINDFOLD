@@ -1,10 +1,11 @@
 import {errorText,tr,language,setLanguage} from './language';
+import {UpdateSettings} from './UpdateSettings';
 import {AeroSettings,resetAero} from './Aero';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {fonts,initial,names,presets,readTheme,type Name,type Palette} from './themes';
 
-export function ThemeSettings({audio,visualRef}:{audio:React.ReactNode;visualRef:(node:HTMLDivElement|null)=>void}){
+export function ThemeSettings({audio,installUpdate,paused,visualRef}:{installUpdate:(version:string)=>Promise<void>;paused:boolean;audio:React.ReactNode;visualRef:(node:HTMLDivElement|null)=>void}){
   const [tab,setTab]=useState("Оформление");
   const [state,setState]=useState(initial);
   const [error,setError]=useState('');
@@ -30,7 +31,7 @@ export function ThemeSettings({audio,visualRef}:{audio:React.ReactNode;visualRef
   },[state,name,custom]);
   function edit(values:Partial<Palette>){setState({...state,name:'Custom',custom:{...custom,...values}})}
   const labels={surface:'Фон',ink:'Текст',accent:'Акцент',ascii:'ASCII'};
-  return <dialog ref={dialog} id="player-settings" className="theme-dialog player-settings" aria-label={tr("Настройки")}><div className="settings-heading"><h2>{tr("Настройки")}</h2><button aria-label={tr("Закрыть")} onClick={()=>dialog.current?.close()}>×</button></div><div className="settings-tabs">{["Оформление","Звук","Визуализатор"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{tr(t)}</button>)}</div><section hidden={tab!=="Оформление"}>
+  return <dialog ref={dialog} id="player-settings" className="theme-dialog player-settings" aria-label={tr("Настройки")}><div className="settings-heading"><h2>{tr("Настройки")}</h2><button aria-label={tr("Закрыть")} onClick={()=>dialog.current?.close()}>×</button></div><div className="settings-tabs">{["Оформление","Звук","Визуализатор","Обновления"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{tr(t)}</button>)}</div><section hidden={tab!=="Оформление"}>
       <label>{tr("Тема ")}<select value={name} onChange={e=>setState({...state,name:e.target.value as Name})}>
         {names.map(n=><option key={n}>{n}</option>)}</select></label>
       {name==='Aero' && <label>{tr("Прозрачность стекла ")}{state.transparency}%
@@ -47,5 +48,8 @@ export function ThemeSettings({audio,visualRef}:{audio:React.ReactNode;visualRef
       <button onClick={async()=>{try{const json=await invoke<string|null>('import_theme');if(json!==null)setState({...state,name:'Custom',custom:readTheme(json)});setError('')}catch(e){setError(String(e))}}}>{tr("Импорт JSON")}</button>
       {error&&<p role="alert">{errorText(error)}</p>}
       <label>{language()==='ru'?'Язык':'Language'}<select value={language()} onChange={e=>setLanguage(e.target.value)}><option value="ru">Русский</option><option value="en">English</option></select></label>{name==="Aero"&&<AeroSettings/>}<button onClick={()=>{resetAero();setState({name:"Aero",custom:presets.Custom,transparency:100-presets.Aero.opacity})}}>{tr("Сбросить оформление")}</button></section><section hidden={tab!=="Звук"}>{audio}</section><section hidden={tab!=="Визуализатор"}><div ref={visualRef}/></section>
-    </dialog>;
+    <section hidden={tab!=="Обновления"}><UpdateSettings install={installUpdate} paused={paused} showUpdates={()=>{
+      setTab("Обновления");
+      if(!dialog.current?.open)dialog.current?.showModal();
+    }}/></section></dialog>;
 }

@@ -10,9 +10,12 @@ mod library;
 mod media;
 mod metadata;
 mod output;
+mod updates;
 use tauri::{Emitter, Manager};
 fn main() -> Result<(), tauri::Error> {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .manage(ipc::Engine::default())
         .manage(analysis::Analyzer::default())
         .setup(|app| {
@@ -34,19 +37,17 @@ fn main() -> Result<(), tauri::Error> {
                 let app = window.app_handle().clone();
                 let paths = paths.clone();
                 tauri::async_runtime::spawn_blocking(move || {
-                    let report = app.state::<library::Library>().scan_paths(paths);
-                    match report {
-                        Ok(report) => {
-                            let _ = app.emit("library-imported", &report);
-                        }
-                        Err(error) => {
-                            let _ = app.emit("library-import-error", error);
-                        }
+                    if let Err(error) = ipc::run_scan(&app, paths) {
+                        let _ = app.emit("library-import-error", error);
                     }
                 });
             }
         })
         .invoke_handler(tauri::generate_handler![
+            updates::update_info,
+            updates::check_update,
+            updates::download_update,
+            updates::install_update,
             appearance::choose_background,
             appearance::import_theme,
             appearance::read_background,
@@ -66,6 +67,7 @@ fn main() -> Result<(), tauri::Error> {
             ipc::export_theme,
             ipc::aero_glass,
             ipc::scan_library,
+            ipc::cancel_library_scan,
             ipc::library_albums,
             ipc::library_tracks,
             ipc::library_cover,

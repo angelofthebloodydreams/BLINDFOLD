@@ -1,5 +1,4 @@
 use super::*;
-use rodio::DeviceSinkBuilder;
 
 #[test]
 fn empty_engine_rejects_play_and_invalid_volume() {
@@ -121,26 +120,13 @@ fn exclusive_flac_on_device() {
 fn occupied_endpoint_on_device() {
     assert_eq!(std::env::var("BLINDFOLD_EXCLUSIVE_96").as_deref(), Ok("1"));
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.flac");
-    let blocker = DeviceSinkBuilder::from_default_device()
-        .unwrap()
-        .open_sink_or_fallback()
-        .unwrap();
-    let mut engine = RodioEngine::default();
-    engine
-        .finish_exclusive_open(Err("test: exclusive unavailable".into()))
-        .unwrap();
-    engine.open(path.clone()).unwrap();
-    assert!(engine.output.is_some() && engine.exclusive.is_none());
-    std::thread::sleep(Duration::from_millis(150));
-    assert!(engine.snapshot().position > 0.);
-    drop(engine);
-    drop(blocker);
     let blocker = crate::exclusive::Exclusive::open().unwrap();
     let mut engine = RodioEngine::default();
     assert!(engine
         .open(path.clone())
         .unwrap_err()
         .contains("Освободите"));
+    assert!(engine.output.is_none() && engine.exclusive.is_none());
     assert!(!engine.snapshot().playing);
     drop(blocker);
     engine.open(path).unwrap();
@@ -155,6 +141,8 @@ fn mode_switch_and_interrupted_stream_keep_position() {
     engine.control(Action::Volume(0.05)).unwrap();
     engine.open(path).unwrap();
     engine.switch_output("wasapi-exclusive").unwrap();
+    assert!(engine.exclusive.is_some() && engine.snapshot().playing);
+    assert!(engine.switch_output("missing-test-output").is_err());
     assert!(engine.exclusive.is_some() && engine.snapshot().playing);
     engine.switch_output("").unwrap();
     assert!(engine.output.is_some() && engine.snapshot().playing);

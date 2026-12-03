@@ -105,25 +105,12 @@ fn flac_depth(path: &Path) -> Option<u8> {
 }
 
 impl RodioEngine {
-    fn finish_exclusive_open(
-        &mut self,
-        attempt: Result<crate::exclusive::Exclusive, String>,
-    ) -> Result<(), String> {
-        match attempt {
-            Ok(stream) => self.exclusive = Some(stream),
-            Err(_) => {
-                let shared=crate::output::open("",self.lost.clone())
- .map_err(|_|"Не удалось открыть устройство вывода. Освободите его или выберите другое устройство.".to_owned())?;
-                self.output = Some(shared);
-            }
-        }
-        Ok(())
-    }
-
     fn open_output(&mut self) -> Result<(), String> {
         self.lost = Default::default();
         if self.output_id == "wasapi-exclusive" {
-            self.finish_exclusive_open(crate::exclusive::Exclusive::open())
+            self.exclusive = Some(crate::exclusive::Exclusive::open().map_err(|error|
+                format!("Не удалось открыть WASAPI Exclusive. Освободите устройство или выберите другой выход: {error}"))?);
+            Ok(())
         } else {
             self.output = Some(crate::output::open(&self.output_id, self.lost.clone())?);
             Ok(())
@@ -146,9 +133,31 @@ impl RodioEngine {
     }
     pub fn switch_output(&mut self, id: &str) -> Result<(), String> {
         let snapshot = self.snapshot();
-        if self.exclusive.is_some() || (id == "wasapi-exclusive" && self.output.is_some()) {
+        let must_release =
+            self.exclusive.is_some() || (id == "wasapi-exclusive" && self.output.is_some());
+        if must_release {
             self.suspend_output();
         }
+        match self.prepare_output(id, &snapshot) {
+            Ok(next) => {
+                *self = next;
+                Ok(())
+            }
+            Err(error) => {
+                if must_release {
+                    let restored =
+                        self.prepare_output(&self.output_id, &snapshot)
+                            .map_err(|restore| {
+                                format!("{error}. Ошибка восстановления вывода: {restore}")
+                            })?;
+                    *self = restored;
+                }
+                Err(error)
+            }
+        }
+    }
+
+    fn prepare_output(&self, id: &str, snapshot: &Snapshot) -> Result<Self, String> {
         let mut next = Self {
             output_id: id.to_owned(),
             volume: self.volume,
@@ -170,8 +179,7 @@ impl RodioEngine {
                 next.control(Action::Stop)?;
             }
         }
-        *self = next;
-        Ok(())
+        Ok(next)
     }
     pub fn load(&mut self, path: PathBuf, autoplay: bool) -> Result<(), String> {
         let file = File::open(&path).map_err(|e| format!("Ошибка открытия файла: {e}"))?;

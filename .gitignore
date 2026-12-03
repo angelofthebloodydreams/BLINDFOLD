@@ -3,6 +3,7 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 *.log
+*.key
 
 # Local development notes
 /AGENTS.md

@@ -1,6 +1,6 @@
 {
   "name": "blindfold",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,8 @@
   "dependencies": {
     "react": "^19",
     "react-dom": "^19",
-    "@tauri-apps/api": "^2"
+    "@tauri-apps/api": "~2.13.0",
+    "react-markdown": "^10.1.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",

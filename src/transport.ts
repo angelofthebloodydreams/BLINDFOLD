@@ -28,7 +28,7 @@ export function useTransport(){
     try{localStorage.setItem('blindfold.transport',JSON.stringify(saved.current))}catch(e){setError(String(e))}
   }
   const accept=useCallback((next:Frame)=>{
-    setFrame(next);
+    setFrame(previous=>({...next,minimized:next.minimized ?? previous.minimized}));
     if(!next.ended)handledEnd.current=false;
     const position=next.ended?0:Math.floor(next.position);
     if(position!==saved.current.position || next.volume!==saved.current.volume){
@@ -93,7 +93,20 @@ export function useTransport(){
         const output=localStorage.getItem('blindfold.output')??'';
         let next:Frame;
         try{next=await invoke<Frame>('restore_player',{volume,position,output})}
-        catch(e){if(!output)throw e;next=await invoke<Frame>('restore_player',{volume,position,output:''});localStorage.removeItem('blindfold.output');if(live)setError(String(e))}
+        catch(e){
+          const message=String(e);
+          if(!output || !message.startsWith('OUTPUT_UNAVAILABLE:'))throw e;
+          next=await invoke<Frame>('restore_player',{volume,position,output:''});
+          localStorage.removeItem('blindfold.output');
+          window.dispatchEvent(new Event('blindfold-output-changed'));
+          if(live)setError(message.slice('OUTPUT_UNAVAILABLE:'.length));
+        }
+        const resumeVersion=localStorage.getItem('blindfold.update.resume');
+        if(resumeVersion && live){
+          const {current}=await invoke<{current:string}>('update_info');
+          localStorage.removeItem('blindfold.update.resume');
+          if(current===resumeVersion && next.track)next=await player.control('play');
+        }
         if(live)accept(next);
       }catch(e){if(live)setError(String(e))}
       if(live){pending.current=false;setBusy(false);void poll()}
@@ -106,5 +119,20 @@ export function useTransport(){
     saved.current={...saved.current,...change};setSettings(saved.current);persist();
   }
   function manual(job:()=>Promise<Frame|null>){return act(async()=>{const next=await job();if(next){visited.current=[];saved.current={...saved.current,sequence:next.library_id?[next.library_id]:[],cursor:next.library_id?0:-1};persist()}return next})}
-  return {frame,error,busy,act,manual,options,settings,step:(back:boolean)=>act(()=>step(frame,back))};
+  async function installUpdate(version:string){
+    if(pending.current)throw new Error('Дождитесь завершения операции плеера.');
+    pending.current=true;revision.current++;setBusy(true);
+    try {
+      const current=await player.read();
+      saved.current={...saved.current,position:current.ended?0:current.position,volume:current.volume};
+      localStorage.setItem('blindfold.transport',JSON.stringify(saved.current));
+      if(current.playing)localStorage.setItem('blindfold.update.resume',version);
+      else localStorage.removeItem('blindfold.update.resume');
+      await invoke('install_update');
+    } catch(error) {
+      localStorage.removeItem('blindfold.update.resume');
+      throw error;
+    } finally {pending.current=false;setBusy(false)}
+  }
+  return {frame,error,busy,act,manual,options,settings,installUpdate,step:(back:boolean)=>act(()=>step(frame,back))};
 }

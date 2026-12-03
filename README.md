@@ -1,143 +1,123 @@
-<p align="center"><img src="public/art/brand-aero.svg" width="250" alt="BLINDFOLD"></p>
-<p align="center"><em>Close your eyes. Open your ears.</em></p>
+<p align="center"><img src="docs/blindfold-banner.png" width="100%" alt="BLINDFOLD — The Future We Lost. Close your eyes. Open your ears."></p>
 
-[Русский](#ru) · English
+English · [Русский](#русский)
 
-# BLINDFOLD
+# Blindfold
 
-A Windows music player for local FLAC, MP3 and WAV files. Browse album covers behind Aero glass and watch the ASCII display move with your music.
+A free, open-source Windows player for music you keep locally. Browse albums through Aero glass and listen alongside an ASCII scene that responds to the sound.
 
-If you use foobar2000, AIMP or Winamp, the reason to try BLINDFOLD is its album-and-visualizer view. Pick a record and keep its artwork beside a live ASCII scene, or expand the scene to fill the screen.
+Blindfold explores **The Future We Lost** through the glass, chrome and individuality of early digital design. It is built around listening, customization and a local collection. There are no ads or required accounts.
 
-**[Download for Windows x64](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)** · [Release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1)
+[![Download for Windows x64](docs/identity/download-en.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-Windows x64 · WebView2 Runtime · Unsigned installer
+[Direct download for 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)
 
-### Visualizer previews
+## Inside the player
+
+![Blindfold library and live visualizer in the v0.1.2 development build](docs/blindfold-library.png)
+
+- **Music library.** FLAC, MP3 and WAV, embedded tags and artwork, search, playlists, favorites and a playback queue with shuffle history.
+- **Sound.** System output and WASAPI Exclusive on compatible hardware. The file format and the active output format are shown separately.
+- **Appearance.** Aero glass, editable themes and ASCII scenes with adjustable palettes, glyphs and sensitivity.
 
 | Ocean | Terrain | Matrix |
 |:---:|:---:|:---:|
-| ![Ocean](docs/ocean.gif) | ![Terrain](docs/terrain.gif) | ![Matrix](docs/matrix.gif) |
+| ![Ocean scene](docs/ocean.gif) | ![Terrain scene](docs/terrain.gif) | ![Matrix scene](docs/matrix.gif) |
 
-Scene previews use a test signal.
+The screenshots use an isolated demo library and update feed. The GIFs show the scenes reacting to a test signal.
 
-![Album library and the Ocean visualizer](docs/aero-preview.png)
+## What's new in v0.1.2
 
-## First listen
+In preparation. Seven stability fixes cover output, queue navigation, session recovery, library indexing and visualizer behavior. Library scans show actual progress and can be safely cancelled. The updater displays release notes and verifies downloads before offering installation. The app has a new glass icon and the display name **Blindfold**.
 
-1. Run the installer and choose English or Russian.
-2. Choose **Add folder** to scan your local music.
-3. Open an album, play a track and select a scene in the visualizer.
+![What's New dialog from the v0.1.2 development build](docs/blindfold-whats-new.png)
 
-Search by tags, save favorites and playlists, or step back through your shuffle history. The player supports system output and WASAPI Exclusive and displays the source and output formats separately.
+[Full release notes](docs/v0.1.2.md) · [Changelog](docs/CHANGELOG.md)
 
-## Features in v0.1.1
+## The future of Blindfold
 
-| Feature | Version 0.1.1 |
-| --- | --- |
-| Files | FLAC, MP3 and WAV |
-| Metadata | Title, artist, album, album artist, genre, year, disc and track numbers. Missing titles fall back to the filename. |
-| Artwork | Embedded front cover, falling back to the first embedded picture |
-| Album playback | Automatic track advance. Sample-accurate gapless transitions are unverified. |
-| CUE / ReplayGain | No CUE sheet import or ReplayGain adjustment |
+Planned development directions.
 
-**Large collections.** Folder scans run in the background and index tracks in SQLite. A rescan checks file size and modification time before reading tags again. The library requests albums and tracks in pages and loads cover artwork separately. Scan times for large collections have yet to be benchmarked.
+| | Direction |
+|:--:|:--|
+| <img src="docs/identity/audio.svg" width="30" height="30" alt=""> | **Advanced Audio Engine**<br>Bit-perfect output, Gapless, ReplayGain, EQ and DSP. |
+| <img src="docs/identity/atmospheres.svg" width="30" height="30" alt=""> | **Atmospheres**<br>Full visual worlds with their own interfaces and atmosphere. |
+| <img src="docs/identity/ascii.svg" width="30" height="30" alt=""> | **ASCII Engine**<br>Living procedural worlds that react to music. |
+| <img src="docs/identity/universe.svg" width="30" height="30" alt=""> | **Atmosphere Universe**<br>An interactive universe of living spheres. |
+| <img src="docs/identity/atmosphere-studio.svg" width="30" height="30" alt=""> | **Atmosphere Studio**<br>Create personal atmospheres. |
+| <img src="docs/identity/ascii-studio.svg" width="30" height="30" alt=""> | **ASCII Studio**<br>Build custom visualizations. |
+| <img src="docs/identity/immersion.svg" width="30" height="30" alt=""> | **Blindfold Mode**<br>A dedicated mode for immersive listening. |
 
-## Windows requirements
+[Public roadmap](docs/ROADMAP.md)
 
-The release targets **Windows x64** and uses WebView2 Runtime and a Windows audio output device. WASAPI Exclusive requires a compatible device. Other platforms have no announced release date. The player has been built and run on Windows 11 x64. The oldest supported Windows version and the need for a dedicated GPU have not been established. Minimum CPU, RAM and GPU specifications and typical CPU/GPU usage have yet to be measured. Visualizer settings include frame rate (8–40 FPS) and glyph size.
+## Requirements and participation
 
-**Installer signature.** The v0.1.1 installer is unsigned. Windows may display a SmartScreen warning. The release notes include the SHA-256 checksum. If you trust the download and the hash matches, SmartScreen may offer **More info → Run anyway**.
+- Windows x64 with WebView2 Runtime and an audio output device. Tested on Windows 11 x64. Minimum CPU, RAM and GPU requirements are still unmeasured.
+- The published 0.1.1 installer has no Windows publisher signature. Its [release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1) include a SHA-256 checksum. Tauri update signing and Windows Authenticode are separate.
+- Sample-accurate gapless playback has not been verified. CUE import and ReplayGain are not implemented. See the [roadmap](docs/ROADMAP.md) for compatibility checks still pending.
 
-## Known issues and limitations
+[Report a bug or suggest an idea](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Contributing](docs/CONTRIBUTING.md) · [Setup and build guide (RU)](docs/guide.md)
 
-Mixed-DPI monitor transitions, physical audio-device disconnection and a full install/uninstall cycle on a clean Windows system still need validation. [Report a bug or suggest an improvement](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose). English and Russian reports are welcome.
-
-### Roadmap after v0.1.1
-
-The next validation work covers Windows installation, device changes and performance with large libraries. [Track progress in the pinned roadmap](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/1).
-
-[Contributing](docs/CONTRIBUTING.md) · [Build guide (Russian)](docs/guide.md) · [Changelog (Russian)](docs/CHANGELOG.md)
-
-## License
-
-BLINDFOLD’s original code and documentation use the [MIT License](LICENSE). Third-party libraries retain their own licenses. Album artwork shown in screenshots belongs to its respective owners. [Third-party notices for v0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).
+Original code and documentation are licensed under [MIT](LICENSE). Dependencies retain their own licenses. [Third-party notices for 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).
 
 ---
-
-<a name="ru"></a>
 
 ## Русский
 
 [English](#blindfold)
 
-Музыкальный плеер для Windows с интерфейсом Frutiger Aero. Соберите локальные FLAC, MP3 и WAV в медиатеку и слушайте их под ASCII-анимацию, которая реагирует на музыку.
+Blindfold — бесплатный музыкальный плеер для Windows с открытым исходным кодом. Он собирает музыку с диска в медиатеку и показывает ASCII-сцены, которые реагируют на звук.
 
-Если вы слушаете музыку в foobar2000, AIMP или Winamp, повод попробовать BLINDFOLD — его экран прослушивания. Можно листать обложки рядом с живой ASCII-сценой или развернуть сцену на весь экран.
+**The Future We Lost** — идея продолжить традицию цифрового дизайна нулевых, где у программы был характер. Синее стекло и хром сочетаются с современным аудиовыводом, настройкой под себя и локальным хранением коллекции. Рекламы и обязательных аккаунтов нет.
 
-**[Скачать для Windows x64](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)** · [Релиз 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1) · [Руководство](docs/guide.md)
+[![Скачать для Windows x64](docs/identity/download-ru.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-Windows x64 · WebView2 Runtime · Установщик без цифровой подписи
-
-### Визуализатор
-
-| Ocean | Terrain | Matrix |
-|:---:|:---:|:---:|
-| ![Ocean](docs/ocean.gif) | ![Terrain](docs/terrain.gif) | ![Matrix](docs/matrix.gif) |
-
-Для предпросмотра использован тестовый сигнал.
-
-![Медиатека BLINDFOLD и ASCII-визуализация «Морская волна»](docs/aero-preview.png)
+[Прямая загрузка 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)
 
 ## В плеере
 
-- **Медиатека.** Альбомы с обложками, поиск по тегам, избранное, плейлисты и очередь с историей перемешивания.
-- **ASCII-визуализатор.** Морская волна, рельеф, Matrix и обложки из символов. Можно выбрать палитру, размер знаков и чувствительность.
-- **Звук.** Системный вывод и WASAPI Exclusive. Плеер отдельно показывает параметры файла и фактического вывода.
+![Медиатека и работающий визуализатор в сборке разработки v0.1.2](docs/blindfold-library.png)
 
-## Первый запуск
+- **Медиатека.** FLAC, MP3 и WAV, встроенные теги и обложки, поиск, плейлисты, избранное и очередь с историей перемешивания.
+- **Звук.** Системный вывод и WASAPI Exclusive при поддержке устройства. Плеер отдельно показывает формат файла и параметры потока.
+- **Оформление.** Стекло Aero, пользовательские темы и ASCII-сцены с настройкой палитры, символов и чувствительности.
 
-1. Запустите установщик и выберите русский или английский язык.
-2. В плеере нажмите **Добавить папку** и укажите каталог с музыкой.
-3. Откройте альбом, запустите трек и выберите режим визуализатора справа.
+| Морская волна | Рельеф | Matrix |
+|:---:|:---:|:---:|
+| ![Морская волна](docs/ocean.gif) | ![Рельеф](docs/terrain.gif) | ![Matrix](docs/matrix.gif) |
 
-<details>
-<summary>Как выглядит установщик</summary>
+Скриншоты сняты с демонстрационной медиатекой и тестовым каналом обновлений. На GIF сцены реагируют на тестовый сигнал.
 
-![Приветствие мастера установки BLINDFOLD](docs/installer-aero.png)
+## Что нового в v0.1.2
 
-</details>
+Версия готовится к выпуску. Семь исправлений охватывают аудиовывод, переходы по очереди, восстановление сеанса, индексацию медиатеки и поведение визуализатора. Сканирование показывает реальный прогресс и поддерживает безопасную отмену. Встроенный updater показывает список изменений и проверяет скачанный установщик перед установкой. У плеера новая стеклянная иконка и отображаемое имя **Blindfold**.
 
-## Возможности версии 0.1.1
+![Окно «Что нового?» из сборки разработки v0.1.2](docs/blindfold-whats-new-ru.png)
 
-| Возможность | Версия 0.1.1 |
-| --- | --- |
-| Файлы | FLAC, MP3 и WAV |
-| Теги | Название, исполнитель, альбом, исполнитель альбома, жанр, год, номера диска и трека. Если названия нет, используется имя файла. |
-| Обложки | Встроенная лицевая обложка или первое встроенное изображение |
-| Переходы | Следующий трек запускается автоматически. Бесшовность с точностью до сэмпла пока не проверена. |
-| CUE / ReplayGain | Импорт CUE и коррекция громкости по ReplayGain отсутствуют |
+[Полное описание v0.1.2](docs/v0.1.2.md#русский) · [История изменений](docs/CHANGELOG.md)
 
-**Большие коллекции.** Папки сканируются в фоне, а индекс треков хранится в SQLite. При повторном сканировании плеер сверяет размер файла и время изменения перед чтением тегов. Альбомы и треки загружаются страницами, обложки — отдельно. Время сканирования больших коллекций ещё предстоит измерить.
+## Будущее Blindfold
 
-## Системные требования
+Запланированные направления развития.
 
-Сборка рассчитана на **Windows x64** с WebView2 Runtime и устройством вывода звука. Для WASAPI Exclusive нужно совместимое устройство. Сроки выпуска для других платформ не объявлены. Плеер собран и запущен на Windows 11 x64. Самая старая совместимая версия Windows и необходимость дискретной видеокарты пока не проверены. Минимальные требования к процессору, памяти и видеокарте, как и типичная нагрузка CPU/GPU, пока не измерены. В визуализаторе можно менять частоту кадров (8–40 FPS) и размер символов.
+| | Направление |
+|:--:|:--|
+| <img src="docs/identity/audio.svg" width="30" height="30" alt=""> | **Advanced Audio Engine**<br>Bit-perfect, Gapless, ReplayGain, эквалайзер и DSP. |
+| <img src="docs/identity/atmospheres.svg" width="30" height="30" alt=""> | **Atmospheres**<br>Визуальные миры со своим интерфейсом и атмосферой. |
+| <img src="docs/identity/ascii.svg" width="30" height="30" alt=""> | **ASCII Engine**<br>Живые процедурные миры, которые реагируют на музыку. |
+| <img src="docs/identity/universe.svg" width="30" height="30" alt=""> | **Atmosphere Universe**<br>Интерактивная вселенная живых сфер. |
+| <img src="docs/identity/atmosphere-studio.svg" width="30" height="30" alt=""> | **Atmosphere Studio**<br>Создание собственных атмосфер. |
+| <img src="docs/identity/ascii-studio.svg" width="30" height="30" alt=""> | **ASCII Studio**<br>Создание пользовательских визуализаций. |
+| <img src="docs/identity/immersion.svg" width="30" height="30" alt=""> | **Blindfold Mode**<br>Отдельный режим для погружения в музыку. |
 
-**Подпись установщика.** У версии 0.1.1 нет цифровой подписи. Windows может показать предупреждение SmartScreen. Сверьте SHA-256 со страницей релиза. Если вы доверяете файлу и сумма совпала, SmartScreen может предложить **Подробнее → Выполнить в любом случае**.
+[Публичная дорожная карта](docs/ROADMAP.md#русский)
 
-## Известные проблемы и ограничения
+## Требования и участие
 
-Требуют проверки перенос окна между мониторами с разным масштабом, физическое отключение аудиоустройства и полный цикл установки и удаления на чистой Windows. [Сообщить об ошибке или предложить улучшение](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) можно на русском или английском.
+- Windows x64, WebView2 Runtime и устройство аудиовывода. Проверено на Windows 11 x64. Минимальные требования к CPU, памяти и GPU пока не измерены.
+- У опубликованного установщика 0.1.1 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
+- Точный gapless пока не подтверждён. Импорт CUE и ReplayGain пока не реализованы. Оставшиеся проверки совместимости перечислены [в дорожной карте](docs/ROADMAP.md#русский).
 
-### План после версии 0.1.1
+[Сообщить об ошибке или предложить идею](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Участие в разработке](docs/CONTRIBUTING.md) · [Руководство](docs/guide.md)
 
-Ближайшие проверки охватывают установку на Windows, смену устройств и производительность больших медиатек. [Ход работы в закреплённом плане](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/1).
-
-## Для разработки
-
-[Участие в проекте](docs/CONTRIBUTING.md) · [Сборка и проверка](docs/guide.md) · [История изменений](docs/CHANGELOG.md)
-
-## Лицензия
-
-Собственный код и документация BLINDFOLD опубликованы под [MIT](LICENSE). Сторонние библиотеки распространяются по своим лицензиям. Обложки альбомов на скриншотах принадлежат их правообладателям. [Уведомления о зависимостях релиза 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).
+Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).

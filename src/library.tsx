@@ -1,4 +1,5 @@
 import {NavIcon} from "./NavIcon";
+import {AeroProgress} from './AeroProgress';
 import {errorText,tr} from './language';
 import {createPortal} from 'react-dom';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
@@ -13,7 +14,17 @@ type List = {id:number; name:string; count:number};
 type Edit = {create:string} | {rename:[number,string]} | {delete:number} | {add:[number,number]} | {remove:[number,number]} | {queue_list:number} | {queue_album:[string,string]};
 type Sort = 'title' | 'artist' | 'album' | 'genre' | 'year';
 export type PlaybackView={album:[string,string]|null;query:string;sort:Sort;list:number|null};
-type Report = {indexed: number; skipped: number; unavailable: number};
+type Report = {processed: number; indexed: number; skipped: number; unavailable: number};
+const scanStages = {
+  discovering: 'Поиск аудиофайлов…',
+  reading: 'Чтение метаданных…',
+  saving: 'Сохранение медиатеки…'
+};
+type ScanEvent =
+  | {state: 'progress'; stage: keyof typeof scanStages; processed: number; total: number | null; found: number}
+  | {state: 'completed'; report: Report}
+  | {state: 'cancelled'}
+  | {state: 'failed'; error: string};
 
 export function Cover({id}: {id: number | null}) {
   const [url, setUrl] = useState('');
@@ -47,8 +58,38 @@ export function formatTime(seconds: number) {
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
 }
 
-export function Library({onPlay, busy, current}: {
-  onPlay: (track: LibraryTrack, view:PlaybackView) => void; busy: boolean; current: number | null;
+function ScanStatus({state, cancelling, minimized, onCancel}: {
+  state: ScanEvent; cancelling: boolean; minimized: boolean; onCancel: () => void;
+}) {
+  if (state.state === 'failed') {
+    return <p className="library-status" role="alert">{tr('Ошибка сканирования')}. {errorText(state.error)}</p>;
+  }
+  if (state.state === 'cancelled') {
+    return <p className="library-status" role="status">{tr('Сканирование отменено')}</p>;
+  }
+  if (state.state === 'completed') {
+    const {processed, indexed, skipped, unavailable} = state.report;
+    return <p className="library-status" role="status">
+      {tr('Сканирование завершено')} · {tr('Обработано:')} {processed} · {tr('Добавлено:')} {indexed} · {tr('Пропущено:')} {skipped} · {tr('Недоступных папок:')} {unavailable}
+    </p>;
+  }
+  const stage = tr(scanStages[state.stage]);
+  const percent = state.total === null ? undefined : state.total === 0 ? 100 : Math.floor(100 * state.processed / state.total);
+  return <div className="scan-status">
+    <div className="scan-status-copy">
+      <strong role="status">{cancelling ? tr('Завершение сканирования…') : stage}</strong>
+      <span>{state.total === null ? `${tr('Найдено:')} ${state.found}` : `${tr('Обработано:')} ${state.processed} / ${state.total} · ${percent}%`}</span>
+    </div>
+    <div className="scan-status-controls">
+      <AeroProgress label={stage} paused={minimized} percent={percent}
+        description={state.total === null ? undefined : `${tr("Обработано:")} ${state.processed} / ${state.total}`}/>
+      <button type="button" disabled={cancelling} onClick={onCancel}>{tr('Отмена')}</button>
+    </div>
+  </div>;
+}
+
+export function Library({onPlay, busy, current, minimized}: {
+  onPlay: (track: LibraryTrack, view:PlaybackView) => void; busy: boolean; current: number | null; minimized: boolean;
 }) {
   const [mode, setMode] = useState<'albums' | 'tracks'>('albums');
   const [lists,setLists]=useState<List[]>([]);
@@ -64,43 +105,67 @@ export function Library({onPlay, busy, current}: {
   const section=useRef<HTMLElement>(null), sentinel=useRef<HTMLDivElement>(null);
   const albumPosition=useRef({top:0,page:0}),restore=useRef(false);
   const [revision, setRevision] = useState(0);
-  const [scanning, setScanning] = useState(true);
+  const [scanState, setScanState] = useState<ScanEvent | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const scanning = scanState?.state === 'progress';
   const [report, setReport] = useState('');
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [result, setResult] = useState<{albums: Album[]; tracks: LibraryTrack[]; more: boolean; key:string} | null>(null);
 
   async function scan(chooseFolder: boolean) {
-    setScanning(true);
+    setRequesting(true);
     setError('');
     try {
-      const result = await invoke<Report | null>('scan_library', {chooseFolder});
-      if (!result) return;
-      if (chooseFolder || result.indexed || result.skipped || result.unavailable) {
-        setReport(`${tr("Добавлено:")} ${result.indexed} ${tr("· Пропущено:")} ${result.skipped} · ${tr("Недоступных папок:")} ${result.unavailable}`);
-      }
-      setPage(0);
-      setRevision(value => value + 1);
+      await invoke('scan_library', {chooseFolder});
     } catch (e) {
       setError(String(e));
     } finally {
-      setScanning(false);
+      setRequesting(false);
     }
   }
 
-  useEffect(() => { void scan(false); }, []);
+  async function cancelScan() {
+    setCancelling(true);
+    try {
+      await invoke<boolean>('cancel_library_scan');
+    } catch (e) {
+      setError(String(e));
+      setCancelling(false);
+    }
+  }
+
   useEffect(()=>{let live=true;invoke<List[]>('lists').then(rows=>{if(live)setLists(rows)}).catch(e=>{if(live)setError(String(e))});return()=>{live=false}},[revision]);
   async function edit(action:Edit){
     try{await invoke('edit_list',{edit:action});setRevision(v=>v+1);setError('');return true}
     catch(e){setError(String(e));return false}
   }
   const activeList=lists.find(item=>item.id===list);
-  useEffect(()=>{
-    const handles=[listen<Report>("library-imported",({payload})=>{setRevision(v=>v+1);setReport(tr("Добавлено: ")+payload.indexed+tr(" · Пропущено: ")+payload.skipped)}),
-      listen<string>("library-import-error",({payload})=>setError(payload))];
-    handles.forEach(h=>h.catch(e=>setError(String(e))));
-    return()=>{handles.forEach(h=>void h.then(stop=>stop()).catch(()=>{}))};
-  },[]);
+  useEffect(() => {
+    let live = true;
+    const handles = [
+      listen<ScanEvent>('library-scan', ({payload}) => {
+        if (!live) return;
+        setScanState(payload);
+        if (payload.state !== 'progress') setCancelling(false);
+        if (payload.state === 'completed') {
+          setPage(0);
+          setRevision(value => value + 1);
+        }
+      }),
+      listen<string>('library-import-error', ({payload}) => {
+        if (live) setError(payload);
+      })
+    ];
+    void Promise.all(handles).then(() => {
+      if (live) void scan(false);
+    }).catch(e => { if (live) setError(String(e)); });
+    return () => {
+      live = false;
+      handles.forEach(handle => void handle.then(stop => stop()).catch(() => {}));
+    };
+  }, []);
   const showAlbums = list===null && mode === 'albums' && !album;
   const resultKey=JSON.stringify([album,page,query,revision,showAlbums,sort,list]);
   useEffect(() => {
@@ -164,8 +229,8 @@ export function Library({onPlay, busy, current}: {
       {document.getElementById("library-tools")&&createPortal(<div className="library-toolbar">
         <input type="search" aria-label={tr("Поиск по медиатеке")} placeholder={tr("Поиск по медиатеке…")} value={query}
           onChange={event => {setQuery(event.target.value); setPage(0);}}/>
-        <button disabled={scanning} onClick={() => void scan(true)}>{tr("＋ Добавить папку")}</button>
-        <button disabled={scanning} aria-label={tr("Обновить папки")} title={tr("Обновить папки")} onClick={()=>void scan(false)}><NavIcon name="refresh"/></button>
+        <button disabled={scanning || requesting} onClick={() => void scan(true)}>{tr("＋ Добавить папку")}</button>
+        <button disabled={scanning || requesting} aria-label={tr("Обновить папки")} title={tr("Обновить папки")} onClick={()=>void scan(false)}><NavIcon name="refresh"/></button>
       <button title={tr("Альбомы")} onClick={()=>navigate("albums")}>⊞</button><button title={tr("Треки")} onClick={()=>navigate("tracks")}>☷</button></div>,document.getElementById("library-tools")!)}
       <div className={album?"library-heading album-heading":"library-heading"}>
         {album && <button className="album-back" onClick={()=>navigate('albums')} aria-label={tr("Назад к альбомам")}>←</button>}
@@ -184,7 +249,8 @@ export function Library({onPlay, busy, current}: {
         {list>2 && <button onClick={()=>{setEditing(!editing);setDraft(activeList?.name??'')}}>{tr("Изменить")}</button>}
         {editing && list>2 && <form onSubmit={async e=>{e.preventDefault();if(await edit({rename:[list,draft]}))setEditing(false)}}><input required aria-label={tr("Новое название")} value={draft} onChange={e=>setDraft(e.target.value)}/><button>{tr("Сохранить")}</button><button type="button" onClick={async()=>{if(confirm(tr("Удалить этот плейлист?")) && await edit({delete:list}))navigate("tracks")}}>{tr("Удалить плейлист")}</button></form>}
       </div>}
-      <div className="library-status" role="status">{scanning ? tr('Сканирование папок…') : tr(report)}</div>
+      {scanState && <ScanStatus state={scanState} cancelling={cancelling} minimized={minimized} onCancel={()=>void cancelScan()}/>}
+      {report && <div className="library-status" role="status">{tr(report)}</div>}
       {(error || loadError) && <p role="alert">{errorText(error || loadError)}</p>}
       {empty && !scanning && <p>{tr(query ? 'Ничего не найдено.' : list!==null ? 'Список пока пуст.' : 'Добавьте папку с музыкой.')}</p>}
       {showAlbums && <div className="album-grid">

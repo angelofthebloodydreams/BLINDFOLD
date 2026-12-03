@@ -1,1 +1,61 @@
-[Русская версия BLINDFOLD на главной странице](https://github.com/angelofthebloodydreams/BLINDFOLD#русский)
+<p align="center"><img src="docs/blindfold-banner.png" width="100%" alt="BLINDFOLD — The Future We Lost. Close your eyes. Open your ears."></p>
+
+# Blindfold
+
+[English](README.md#blindfold)
+
+Blindfold — бесплатный музыкальный плеер для Windows с открытым исходным кодом. Он собирает музыку с диска в медиатеку и показывает ASCII-сцены, которые реагируют на звук.
+
+**The Future We Lost** — идея продолжить традицию цифрового дизайна нулевых, где у программы был характер. Синее стекло и хром сочетаются с современным аудиовыводом, настройкой под себя и локальным хранением коллекции. Рекламы и обязательных аккаунтов нет.
+
+[![Скачать для Windows x64](docs/identity/download-ru.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
+
+[Прямая загрузка 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD_0.1.1_x64-setup.exe)
+
+## В плеере
+
+![Медиатека и работающий визуализатор в сборке разработки v0.1.2](docs/blindfold-library.png)
+
+- **Медиатека.** FLAC, MP3 и WAV, встроенные теги и обложки, поиск, плейлисты, избранное и очередь с историей перемешивания.
+- **Звук.** Системный вывод и WASAPI Exclusive при поддержке устройства. Плеер отдельно показывает формат файла и параметры потока.
+- **Оформление.** Стекло Aero, пользовательские темы и ASCII-сцены с настройкой палитры, символов и чувствительности.
+
+| Морская волна | Рельеф | Matrix |
+|:---:|:---:|:---:|
+| ![Морская волна](docs/ocean.gif) | ![Рельеф](docs/terrain.gif) | ![Matrix](docs/matrix.gif) |
+
+Скриншоты сняты с демонстрационной медиатекой и тестовым каналом обновлений. На GIF сцены реагируют на тестовый сигнал.
+
+## Что нового в v0.1.2
+
+Версия готовится к выпуску. Семь исправлений охватывают аудиовывод, переходы по очереди, восстановление сеанса, индексацию медиатеки и поведение визуализатора. Сканирование показывает реальный прогресс и поддерживает безопасную отмену. Встроенный updater показывает список изменений и проверяет скачанный установщик перед установкой. У плеера новая стеклянная иконка и отображаемое имя **Blindfold**.
+
+![Окно «Что нового?» из сборки разработки v0.1.2](docs/blindfold-whats-new-ru.png)
+
+[Полное описание v0.1.2](docs/v0.1.2.md#русский) · [История изменений](docs/CHANGELOG.md)
+
+## Будущее Blindfold
+
+Запланированные направления развития.
+
+| | Направление |
+|:--:|:--|
+| <img src="docs/identity/audio.svg" width="30" height="30" alt=""> | **Advanced Audio Engine**<br>Bit-perfect, Gapless, ReplayGain, эквалайзер и DSP. |
+| <img src="docs/identity/atmospheres.svg" width="30" height="30" alt=""> | **Atmospheres**<br>Визуальные миры со своим интерфейсом и атмосферой. |
+| <img src="docs/identity/ascii.svg" width="30" height="30" alt=""> | **ASCII Engine**<br>Живые процедурные миры, которые реагируют на музыку. |
+| <img src="docs/identity/universe.svg" width="30" height="30" alt=""> | **Atmosphere Universe**<br>Интерактивная вселенная живых сфер. |
+| <img src="docs/identity/atmosphere-studio.svg" width="30" height="30" alt=""> | **Atmosphere Studio**<br>Создание собственных атмосфер. |
+| <img src="docs/identity/ascii-studio.svg" width="30" height="30" alt=""> | **ASCII Studio**<br>Создание пользовательских визуализаций. |
+| <img src="docs/identity/immersion.svg" width="30" height="30" alt=""> | **Blindfold Mode**<br>Отдельный режим для погружения в музыку. |
+
+[Публичная дорожная карта](docs/ROADMAP.md#русский)
+
+## Требования и участие
+
+- Windows x64, WebView2 Runtime и устройство аудиовывода. Проверено на Windows 11 x64. Минимальные требования к CPU, памяти и GPU пока не измерены.
+- У опубликованного установщика 0.1.1 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.1). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
+- Точный gapless пока не подтверждён. Импорт CUE и ReplayGain пока не реализованы. Оставшиеся проверки совместимости перечислены [в дорожной карте](docs/ROADMAP.md#русский).
+
+[Сообщить об ошибке или предложить идею](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Участие в разработке](docs/CONTRIBUTING.md) · [Руководство](docs/guide.md)
+
+Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.1](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.1/BLINDFOLD-0.1.1-notices.zip).

@@ -87,10 +87,10 @@ pub fn adjacent(
 
 #[derive(Deserialize)]
 pub struct PlaybackView {
-    query: String,
-    album: Option<(String, String)>,
-    sort: db::Sort,
-    list: Option<i64>,
+    pub(crate) query: String,
+    pub(crate) album: Option<(String, String)>,
+    pub(crate) sort: db::Sort,
+    pub(crate) list: Option<i64>,
 }
 
 pub fn from_view(
@@ -102,14 +102,13 @@ pub fn from_view(
     wrap: bool,
     visited: &[i64],
 ) -> rusqlite::Result<Option<i64>> {
-    let album_selected = view.as_ref().is_some_and(|v| v.album.is_some());
-    if !album_selected
-        && db.query_one(
-            "SELECT EXISTS(SELECT 1 FROM entries WHERE list=1)",
-            [],
-            |r| r.get::<_, bool>(0),
-        )?
-        || current.is_none()
+    if current.is_none()
+        || (view.is_none()
+            && db.query_one(
+                "SELECT EXISTS(SELECT 1 FROM entries WHERE list=1)",
+                [],
+                |r| r.get::<_, bool>(0),
+            )?)
     {
         return adjacent(db, current, back, shuffle, wrap, visited);
     }
@@ -132,11 +131,28 @@ pub fn from_view(
     });
     let query = view.query.trim().to_lowercase();
     if let Some(list) = view.list {
-        db.execute("INSERT INTO playback_view(track) SELECT track FROM entries JOIN tracks ON tracks.id=track WHERE list=? AND instr(search,?)>0 ORDER BY entries.id",params![list,query])?;
+        db.execute("INSERT INTO playback_view(id,track) SELECT entries.id,track FROM entries JOIN tracks ON tracks.id=track WHERE list=? AND instr(search,?)>0 ORDER BY entries.id",params![list,query])?;
     } else {
         let order = db::track_order(view.sort, view.album.is_some());
         let (album, artist) = view.album.unzip();
         db.execute(&format!("INSERT INTO playback_view(track) SELECT id FROM tracks WHERE instr(search,?1)>0 AND (?2 IS NULL OR (album=?2 AND album_artist=?3)) ORDER BY {order},id"),params![query,album,artist])?;
+    }
+    if view.list == Some(1) && !shuffle {
+        let removed: Option<i64> = db.query_row(
+            "SELECT position FROM removed_queue_position WHERE track=? AND NOT EXISTS(SELECT 1 FROM entries WHERE list=1 AND track=?1)",
+            [current], |r| r.get(0),
+        ).optional()?;
+        if let Some(position) = removed {
+            let sql = if back {
+                "SELECT track FROM playback_view WHERE id<? ORDER BY id DESC LIMIT 1"
+            } else {
+                "SELECT track FROM playback_view WHERE id>? ORDER BY id LIMIT 1"
+            };
+            let next = db.query_row(sql, [position], |r| r.get(0)).optional()?;
+            if next.is_some() || !wrap {
+                return Ok(next);
+            }
+        }
     }
     adjacent_from(db, "playback_view", current, back, shuffle, wrap, visited)
 }
@@ -233,6 +249,14 @@ mod tests {
         );
         db.execute("INSERT INTO entries VALUES(3,1,75)", [])
             .unwrap();
+        let all_tracks = PlaybackView {
+            album: None,
+            ..view().unwrap()
+        };
+        assert_eq!(
+            from_view(&db, Some(all_tracks), Some(60), false, false, false, &[]).unwrap(),
+            Some(61)
+        );
         assert_eq!(
             from_view(&db, view(), Some(60), false, false, false, &[]).unwrap(),
             Some(61)

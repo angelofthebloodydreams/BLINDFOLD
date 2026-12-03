@@ -67,6 +67,25 @@ fn scan_persists_tags_covers_and_membership() {
     assert_eq!(crate::db::cover(&db, cover).unwrap(), png);
     let tracks = db::tracks(&db, String::new(), None, db::Sort::Genre, 0).unwrap();
     assert_eq!(tracks.len(), 2);
+    let audio_id = db
+        .query_one(
+            "SELECT id FROM tracks WHERE title='Звёздный трек'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap();
+    crate::collections::apply(&db, crate::collections::Edit::Add(2, audio_id)).unwrap();
+    let original = fs::read(&audio).unwrap();
+    fs::write(&audio, b"incomplete").unwrap();
+    library.scan(None).unwrap();
+    fs::write(&audio, original).unwrap();
+    library.scan(None).unwrap();
+    assert_eq!(
+        db.query_one("SELECT track FROM entries WHERE list=2", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        audio_id
+    );
     drop(db);
     drop(library);
 
@@ -152,10 +171,131 @@ fn saved_lists_and_queue_boundaries() {
     );
     assert!(apply(&conn, Edit::Delete(2)).is_err());
     apply(&conn, Edit::Delete(list)).unwrap();
+    conn.execute(
+        "INSERT INTO last_track(slot,path,track) SELECT 1,path,id FROM tracks WHERE id=?",
+        [second],
+    )
+    .unwrap();
     apply(&conn, Edit::Remove(1, second)).unwrap();
+    let view = || {
+        Some(crate::collections::PlaybackView {
+            query: String::new(),
+            album: None,
+            sort: db::Sort::Title,
+            list: Some(1),
+        })
+    };
+    assert_eq!(
+        crate::collections::from_view(&conn, view(), Some(second), true, false, false, &[])
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        crate::collections::from_view(&conn, view(), Some(second), false, false, false, &[])
+            .unwrap(),
+        Some(first)
+    );
     assert_eq!(
         conn.query_one("SELECT COUNT(*) FROM entries", [], |r| r.get::<_, i64>(0))
             .unwrap(),
         2
+    );
+}
+
+#[test]
+fn scan_progress_cancel_error_and_retry_keep_existing_lists() {
+    use crate::collections::{apply, Edit};
+    use std::cell::RefCell;
+
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp = Temp(std::env::temp_dir().join(format!("blindfold-scan-progress-{stamp}")));
+    let root = temp.0.join("music");
+    fs::create_dir_all(&root).unwrap();
+    let path = temp.0.join("library.sqlite");
+    db::initialize(&path).unwrap();
+    let library = Library::new(path.clone());
+    assert_eq!(library.scan(Some(root.clone())).unwrap().processed, 0);
+
+    let audio = include_bytes!("../tests/fixtures/sample.wav");
+    let existing = root.join("existing.wav");
+    fs::write(&existing, audio).unwrap();
+    assert_eq!(library.scan(None).unwrap().indexed, 1);
+    let unchanged = library.scan(None).unwrap();
+    assert_eq!((unchanged.processed, unchanged.indexed), (1, 0));
+
+    let db = db::connect(&path).unwrap();
+    let id = db
+        .query_row("SELECT id FROM tracks", [], |row| row.get::<_, i64>(0))
+        .unwrap();
+    apply(&db, Edit::Create("Preserve me".into())).unwrap();
+    for list in [1, 2, db.last_insert_rowid()] {
+        apply(&db, Edit::Add(list, id)).unwrap();
+    }
+    fs::remove_file(existing).unwrap();
+    fs::write(root.join("new.wav"), audio).unwrap();
+    fs::write(root.join("broken.flac"), b"broken").unwrap();
+    let events = RefCell::new(Vec::new());
+    library.begin_scan().unwrap().run(Vec::new(), |event| {
+        if matches!(
+            &event,
+            ScanEvent::Progress {
+                stage: ScanStage::Reading,
+                total: Some(2),
+                ..
+            }
+        ) {
+            assert!(library.begin_scan().is_err());
+            assert!(library.cancel_scan());
+        }
+        events.borrow_mut().push(event);
+    });
+    let events = events.into_inner();
+    assert!(matches!(
+        events.first(),
+        Some(ScanEvent::Progress {
+            stage: ScanStage::Discovering,
+            total: None,
+            ..
+        })
+    ));
+    assert!(matches!(events.last(), Some(ScanEvent::Cancelled)));
+
+    // Abort the save after membership cleanup to verify an error rolls back all writes.
+    db.execute_batch("CREATE TRIGGER reject_cleanup BEFORE DELETE ON tracks BEGIN SELECT RAISE(ABORT, 'fixture error'); END;").unwrap();
+    let terminal = RefCell::new(None);
+    library.begin_scan().unwrap().run(Vec::new(), |event| {
+        terminal.replace(Some(event));
+    });
+    assert!(matches!(
+        terminal.into_inner(),
+        Some(ScanEvent::Failed { .. })
+    ));
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM entries WHERE track=?", [id], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        3
+    );
+    assert_eq!(
+        db.query_row("SELECT title FROM tracks", [], |r| r.get::<_, String>(0))
+            .unwrap(),
+        "existing"
+    );
+
+    db.execute_batch("DROP TRIGGER reject_cleanup;").unwrap();
+    fs::write(root.join("existing.wav"), audio).unwrap();
+    let report = library.scan(None).unwrap();
+    assert_eq!(
+        (report.processed, report.indexed, report.skipped),
+        (3, 1, 1)
+    );
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM entries WHERE track=?", [id], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        3
     );
 }

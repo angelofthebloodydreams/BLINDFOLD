@@ -31,36 +31,55 @@ pub async fn control(state: State<'_, Engine>, action: Action) -> Result<Snapsho
     engine.control(action)?;
     Ok(engine.snapshot())
 }
-#[tauri::command]
-pub async fn snapshot(state: State<'_, Engine>) -> Result<Snapshot, String> {
-    let mut engine = locked(&state)?;
-    engine.check_output();
-    Ok(engine.snapshot())
+#[derive(serde::Serialize)]
+pub struct WindowSnapshot {
+    #[serde(flatten)]
+    audio: Snapshot,
+    minimized: bool,
 }
 
-use crate::{
-    db,
-    library::{Library, ScanReport},
-};
-use tauri::{AppHandle, Manager};
+#[tauri::command]
+pub async fn snapshot(
+    window: tauri::Window,
+    state: State<'_, Engine>,
+) -> Result<WindowSnapshot, String> {
+    let minimized = window.is_minimized().map_err(|e| e.to_string())?;
+    let mut engine = locked(&state)?;
+    engine.check_output();
+    Ok(WindowSnapshot {
+        audio: engine.snapshot(),
+        minimized,
+    })
+}
+
+use crate::{db, library::Library};
+use tauri::{AppHandle, Emitter, Manager};
+
+pub fn run_scan(app: &AppHandle, paths: Vec<std::path::PathBuf>) -> Result<(), String> {
+    app.state::<Library>().begin_scan()?.run(paths, |event| {
+        let _ = app.emit("library-scan", event);
+    });
+    Ok(())
+}
 
 #[tauri::command]
-pub async fn scan_library(
-    app: AppHandle,
-    choose_folder: bool,
-) -> Result<Option<ScanReport>, String> {
-    let selected = if choose_folder {
+pub async fn scan_library(app: AppHandle, choose_folder: bool) -> Result<(), String> {
+    let paths = if choose_folder {
         let Some(folder) = rfd::AsyncFileDialog::new().pick_folder().await else {
-            return Ok(None);
+            return Ok(());
         };
-        Some(folder.path().to_owned())
+        vec![folder.path().to_owned()]
     } else {
-        None
+        Vec::new()
     };
-    tauri::async_runtime::spawn_blocking(move || app.state::<Library>().scan(selected))
+    tauri::async_runtime::spawn_blocking(move || run_scan(&app, paths))
         .await
         .map_err(|e| e.to_string())?
-        .map(Some)
+}
+
+#[tauri::command]
+pub fn cancel_library_scan(library: State<'_, Library>) -> bool {
+    library.cancel_scan()
 }
 
 #[tauri::command]
@@ -202,10 +221,17 @@ pub async fn restore_player(
         .map_err(db::error)?;
     let mut engine = locked(&state)?;
     if !output.is_empty() {
-        engine.switch_output(&output)?;
+        engine
+            .switch_output(&output)
+            .map_err(|e| format!("OUTPUT_UNAVAILABLE:{e}"))?;
     }
     engine.control(Action::Volume(volume))?;
     if let Some((path, id)) = saved {
+        if matches!(std::fs::metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
+            db.execute("DELETE FROM last_track WHERE slot=1 AND path=?", [&path])
+                .map_err(db::error)?;
+            return Ok(engine.snapshot());
+        }
         engine.load(path.into(), false)?;
         if let Some(id) = id {
             let tags = db

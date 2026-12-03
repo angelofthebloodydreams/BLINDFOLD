@@ -1,6 +1,6 @@
 {
-  "productName": "BLINDFOLD",
-  "version": "0.1.1",
+  "productName": "Blindfold",
+  "version": "0.1.2",
   "identifier": "audio.blindfold.player",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "BLINDFOLD",
+        "title": "Blindfold",
         "transparent": true,
         "decorations": false,
         "width": 1240,
@@ -22,6 +22,15 @@
     ],
     "security": {
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' blob:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYzMEVFQTVCNzRCRUIzN0IKUldSN3M3NTBXK29PWTI2SW9WaVpzM3pFNGFVc3lzeFdIcTB5U2RDM0NLNUxXdVF3M1Y4bFQ1aDUK",
+      "requireSignedVersion": true,
+      "allowDowngrades": false,
+      "windows": { "installMode": "passive" }
     }
   },
   "bundle": {
