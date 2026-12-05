@@ -1,0 +1,277 @@
+import assert from 'node:assert/strict';
+import {after, test} from 'node:test';
+import {createServer} from 'vite';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+
+const vite = await createServer({configFile:false, optimizeDeps:{noDiscovery:true}, server:{middlewareMode:true, ws:false, watch:null}});
+after(() => vite.close());
+const {createRegistry, registry, lookup, resolveAtmosphere, validManifest} = await vite.ssrLoadModule('/src/atmospheres/engine.ts');
+const {restorePreferences, savePreferences, preferenceKey,restoreProfile,saveProfile,profileKey,updateAtmosphere,resetAtmosphere} = await vite.ssrLoadModule('/src/atmospheres/storage.ts');
+const {cssTokenValues} = await vite.ssrLoadModule('/src/atmospheres/cssTokens.ts');
+const {default:aeroFile} = await vite.ssrLoadModule('/src/atmospheres/aero.json');
+const {resolveLayout, isLayoutPreset, componentAreas} = await vite.ssrLoadModule('/src/ui/layouts.ts');
+const {PlayerLayout} = await vite.ssrLoadModule('/src/ui/PlayerLayout.tsx');
+const {presets} = await vite.ssrLoadModule('/src/themes.ts');
+const oldKey = 'blindfold.theme.v1';
+function profile(entries = {}) {
+  const values = new Map(Object.entries(entries));
+  return {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
+}
+
+test('all four registered identities resolve to the original palettes and window effects', () => {
+  assert.deepEqual([...registry.keys()], ['default','aero','terminal','custom']);
+  for (const [id, manifest] of registry) {
+    assert.ok(validManifest(JSON.parse(JSON.stringify(manifest))));
+    assert.deepEqual(resolveAtmosphere({activeId:id, custom:{}}).palette, presets[manifest.components.variant]);
+    assert.equal(manifest.window.effect, id === 'aero' ? 'acrylic' : 'none');
+  }
+  assert.equal(lookup('missing').identity.id, 'aero');
+  assert.throws(() => createRegistry([lookup('aero'),lookup('aero')]), /Duplicate/);
+});
+
+test('schema rejects unsupported versions, unsafe values and extra keys', () => {
+  const aero = lookup('aero');
+  for (const bad of [null, [], {...aero,schemaVersion:3}, {...aero,script:'anything'},
+    {...aero,identity:{id:'../x',name:'test'}}, {...aero,palette:{ink:'url(test)'}},
+    {...aero,materials:{opacity:101}}, {...aero,materials:{background:'url(file:///test)'}}, {...aero,typography:{font:'inherit'}},
+    {...aero,components:{variant:'unknown'}}, {...aero,layout:{preset:'html'}},
+    {...aero,motion:{preset:'script'}}, {...aero,visualizer:{mode:'unknown'}},
+    {...aero,window:{effect:'other'}}]) {
+    assert.equal(validManifest(bad), false);
+    assert.throws(() => createRegistry([bad]), /Invalid/);
+  }
+});
+
+test('base defaults, manifest, and user overrides in order, including zero values', () => {
+  const manifest = {...lookup('custom'),palette:{ink:'#223344'},materials:{background:'Water'},typography:{},visualizer:{mode:'Matrix'}};
+  const resolved = resolveAtmosphere({activeId:'custom',custom:{accent:'#112233',opacity:0}},manifest);
+  assert.deepEqual(resolved.palette,{...presets.Default,ink:'#223344',accent:'#112233',opacity:0});
+  assert.equal(resolved.visualizerMode,'Matrix');
+  assert.equal(resolved.background,'Water');
+  assert.equal(resolveAtmosphere({activeId:'aero',custom:{},transparency:0}).palette.opacity,100);
+});
+
+test('new profile chooses Aero and preserves its inherited defaults', () => {
+  const prefs=restorePreferences(profile());
+  assert.equal(prefs.activeId,'aero');
+  assert.deepEqual(resolveAtmosphere(prefs).palette,presets.Aero);
+  assert.equal(resolveAtmosphere(prefs).visualizerMode,'Ocean');
+});
+
+test('0.1.2 migration is repeatable and leaves original settings intact', () => {
+  for (const name of Object.keys(presets)) {
+    const old = JSON.stringify({name,custom:{...presets.Custom,accent:'#111122'},transparency:0});
+    const storage=profile({[oldKey]:old,'blindfold.aero.studio':'{"background":"Custom"}','blindfold.visual.mode':'Terrain'});
+    const restored=restorePreferences(storage);
+    assert.equal(restored.activeId,name.toLowerCase());
+    assert.equal(restored.custom.accent,'#111122');
+    assert.equal(restored.transparency,0);
+    savePreferences(storage,restored,true);
+    const saved=storage.getItem(preferenceKey);
+    savePreferences(storage,restorePreferences(storage),true);
+    assert.equal(storage.getItem(preferenceKey),saved);
+    assert.deepEqual(restorePreferences(storage),restored);
+    assert.equal(storage.getItem(oldKey),old);
+    assert.equal(storage.getItem('blindfold.aero.studio'),'{"background":"Custom"}');
+    assert.equal(storage.getItem('blindfold.visual.mode'),'Terrain');
+    savePreferences(storage,{activeId:'terminal',custom:{}});
+    assert.deepEqual(restorePreferences(storage),{activeId:'terminal',custom:{},transparency:undefined});
+  }
+});
+
+test('broken and future profiles recover without overwriting the source at startup', () => {
+  const old=JSON.stringify({name:'Terminal',custom:{accent:'#123456',ink:'bad',font:'bad'},transparency:21});
+  for (const damaged of ['{','null','[]','{"version":2}']) {
+    const storage=profile({[oldKey]:old,[preferenceKey]:damaged});
+    const recovered=restorePreferences(storage);
+    assert.deepEqual(recovered,{activeId:'terminal',custom:{accent:'#123456'},transparency:21});
+    savePreferences(storage,recovered,true);
+    assert.equal(storage.getItem(preferenceKey),damaged);
+  }
+  const storage=profile({[preferenceKey]:JSON.stringify({version:1,activeId:'constructor',transparency:-1,custom:{font:'Georgia',ink:'bad'}})});
+  assert.deepEqual(restorePreferences(storage),{activeId:'aero',custom:{font:'Georgia'},transparency:undefined});
+  assert.equal(restorePreferences(profile({[oldKey]:'{'})).activeId,'aero');
+});
+
+test('Aero v2 is loaded from JSON and preserves the existing Aero defaults', () => {
+  assert.equal(lookup('aero').schemaVersion, 2);
+  assert.deepEqual(lookup('aero'), aeroFile);
+  const resolved = resolveAtmosphere({activeId:'aero',custom:{}});
+  assert.deepEqual(resolved.glass, {glass:6,gloss:55,shadows:45});
+  assert.equal(resolved.visualizerCell,9);
+  assert.deepEqual(cssTokenValues(resolved.tokens), {
+    '--token-rim':'242 255 255',
+    '--token-chrome':'var(--aero-chrome-gradient)',
+    '--token-polish':'var(--aero-polish-gradient)',
+    '--token-display-radius':'12px',
+    '--token-frame-radius':'17px',
+    '--token-settings-title-size':'22px',
+    '--token-settings-title-weight':'600',
+    '--token-progress-duration':'180ms',
+    '--token-progress-easing':'ease-out',
+  });
+});
+
+test('v1 and minimal v2 manifests resolve without borrowing any Aero effects', () => {
+  const base = lookup('default');
+  for (const candidate of [base, {...base,schemaVersion:2,palette:{},materials:{},typography:{},visualizer:{}}]) {
+    assert.ok(validManifest(candidate));
+    const active = resolveAtmosphere({activeId:'default',custom:{}},candidate);
+    assert.deepEqual(active.palette,presets.Default);
+    assert.deepEqual(active.glass,{glass:undefined,gloss:undefined,shadows:undefined});
+    assert.ok(Object.values(cssTokenValues(active.tokens)).every(value => value === undefined));
+    assert.equal(active.visualizerMode,'Ocean');
+    assert.equal(active.visualizerCell,9);
+    assert.equal(active.manifest.window.effect,'none');
+  }
+});
+
+test('v2 accepts zero values and a chrome-free material', () => {
+  const candidate = {...aeroFile,
+    materials:{glassBlur:0,chrome:'none'}, lighting:{gloss:0}, shadows:{depth:0},
+    geometry:{displayRadius:0}, motion:{preset:'theme-css',progressMs:0,progressEasing:'linear'},
+    visualizer:{cellSize:6},
+  };
+  assert.ok(validManifest(candidate));
+  const active = resolveAtmosphere({activeId:'aero',custom:{}},candidate);
+  assert.deepEqual(active.glass,{glass:0,gloss:0,shadows:0});
+  assert.equal(active.visualizerCell,6);
+  const css = cssTokenValues(active.tokens);
+  assert.equal(css['--token-chrome'],'none');
+  assert.equal(css['--token-display-radius'],'0px');
+  assert.equal(css['--token-progress-duration'],'0ms');
+});
+
+test('v2 rejects corrupted tokens and v1 rejects v2-only fields', () => {
+  for (const patch of [
+    {palette:{rim:'#f2ff'}}, {materials:{glassBlur:19}}, {materials:{glassBlur:'6'}},
+    {materials:{chrome:'linear-gradient(red,blue)'}}, {lighting:{gloss:101}}, {shadows:{depth:-1}},
+    {geometry:null}, {geometry:{displayRadius:33}}, {geometry:{extra:1}},
+    {typography:{settingsTitleSize:11}}, {typography:{settingsTitleWeight:650}},
+    {motion:{preset:'theme-css',progressMs:501}}, {motion:{preset:'theme-css',progressEasing:'steps(2)'}},
+    {visualizer:{cellSize:5}}, {visualizer:{cellSize:8.5}},
+  ]) assert.equal(validManifest({...aeroFile,...patch}),false,JSON.stringify(patch));
+  assert.equal(validManifest({...lookup('default'),materials:{chrome:'aero'}}),false);
+  assert.equal(validManifest({...lookup('default'),lighting:{gloss:50}}),false);
+});
+
+test('only registered layout IDs are accepted and the renderer falls back to player', () => {
+  const player = resolveLayout('player');
+  assert.ok(isLayoutPreset('player'));
+  for (const invalid of [undefined,null,{},'sideways','__proto__','constructor']) {
+    assert.equal(isLayoutPreset(invalid),false);
+    assert.strictEqual(resolveLayout(invalid),player);
+    assert.equal(validManifest({...aeroFile,layout:{preset:invalid}}),false);
+  }
+  const sequence = Object.values(player.regions).flat();
+  assert.equal(new Set(sequence).size,sequence.length);
+  const slots = Object.fromEntries(sequence.map(name=>[name,createElement('i',null,name)]));
+  const markup = renderToStaticMarkup(createElement(PlayerLayout,{preset:'unknown',slots,status:'status'}));
+  assert.match(markup,/<main class="shell redesigned"><header data-tauri-drag-region="true">/);
+  assert.ok(markup.indexOf('</header>')<markup.indexOf('<div class="workspace">'));
+  assert.ok(markup.indexOf('status')<markup.indexOf('<footer'));
+  assert.deepEqual([...markup.matchAll(/<i>(.*?)<\/i>/g)].map(match=>match[1]),sequence);
+});
+
+test('v1 inherits variants from the theme and v2 allows areas to opt in individually', () => {
+  const v1 = resolveAtmosphere({activeId:'terminal',custom:{}});
+  assert.deepEqual(v1.variants,Object.fromEntries(componentAreas.map(area=>[area,'Terminal'])));
+  const manifest = {...aeroFile,components:{...aeroFile.components,overrides:{settings:'Default',playbackQueue:'Terminal'}}};
+  assert.ok(validManifest(manifest));
+  const {variants} = resolveAtmosphere({activeId:'aero',custom:{}},manifest);
+  assert.equal(variants.settings,'Default');
+  assert.equal(variants.playbackQueue,'Terminal');
+  assert.equal(variants.musicLibrary,'Aero');
+  assert.equal(validManifest({...lookup('default'),components:manifest.components}),false);
+  for (const overrides of [null,[],{unknown:'Default'},{settings:'<style>'}]) {
+    assert.equal(validManifest({...aeroFile,components:{variant:'Aero',overrides}}),false);
+  }
+});
+
+test('Aero manifest owns the wallpaper and scenery defaults', () => {
+  const {tokens,surfaceStyle}=resolveAtmosphere({activeId:'aero',custom:{}});
+  assert.equal(surfaceStyle,'aero');
+  assert.deepEqual(tokens.materials.wallpaper,{brightness:100,blur:0,saturation:110,zoom:100,opacity:68});
+  assert.equal(tokens.palette.sceneryAccent,'#33bec1');
+  assert.equal(tokens.motion.sceneryEffects,2);
+  const {materials,palette,motion,geometry}=tokens;
+  for (const patch of [
+    {materials:{...materials,surfaceStyle:'glass()'}}, {materials:{...materials,wallpaper:{url:'https://example.com'}}},
+    {materials:{...materials,wallpaper:{brightness:44}}}, {materials:{...materials,wallpaper:{zoom:191}}},
+    {materials:{...materials,wallpaper:{saturation:181}}}, {materials:{...materials,wallpaper:{blur:17}}},
+    {materials:{...materials,wallpaper:{opacity:101}}}, {materials:{...materials,wallpaper:null}},
+    {palette:{...palette,sceneryAccent:'transparent'}}, {motion:{...motion,sceneryEffects:4}}, {geometry:{...geometry,frameRadius:-1}},
+  ]) assert.equal(validManifest({...tokens,...patch}),false,JSON.stringify(patch));
+});
+
+test('neutral surfaces work without Aero tokens or acrylic, even with an Aero component variant', () => {
+  const neutral = {
+    ...lookup('default'), schemaVersion:2, identity:{id:'neutral-fixture',name:'Neutral'},
+    materials:{surfaceStyle:'neutral'}, components:{variant:'Aero'},
+  };
+  assert.ok(validManifest(neutral));
+  const resolved=resolveAtmosphere({activeId:neutral.identity.id,custom:{}},neutral);
+  assert.equal(resolved.surfaceStyle,'neutral');
+  assert.equal(resolved.variants.playbackControls,'Aero');
+  assert.equal(resolved.manifest.window.effect,'none');
+  assert.ok(Object.values(resolved.glass).every(value=>value===undefined));
+  assert.ok(Object.values(cssTokenValues(resolved.tokens)).every(value=>value===undefined));
+});
+
+test('0.1.2 seeds independent ASCII profiles and preserves legacy files and settings', () => {
+  const legacy={
+    [oldKey]:JSON.stringify({name:'Terminal',custom:{accent:'#112233'},transparency:41}),
+    'blindfold.aero.studio':JSON.stringify({background:'Custom',glass:0,effects:2,accent:'#123456'}),
+    'blindfold.visual.mode':'Terrain','blindfold.visual.gain':'1.4','blindfold.visual.cell':'11',
+    'blindfold.visual.tint':'invalid','blindfold.transport':'unchanged',
+  };
+  const storage=profile(legacy);
+  const migrated=restoreProfile(storage);
+  assert.equal(migrated.activeId,'terminal');
+  assert.equal(migrated.transitions,true);
+  for (const id of registry.keys()) assert.deepEqual(migrated.byId[id].ascii,{mode:'Terrain',gain:1.4,cell:11});
+  assert.notStrictEqual(migrated.byId.aero.ascii,migrated.byId.terminal.ascii);
+  assert.deepEqual(migrated.byId.aero.aero,{background:'Custom',glass:0,effects:2,accent:'#123456'});
+  assert.deepEqual(migrated.byId.custom.palette,{accent:'#112233'});
+  assert.equal(migrated.byId.aero.transparency,41);
+  let updated=updateAtmosphere(migrated,'terminal',{ascii:{mode:'Matrix'},palette:{opacity:80}});
+  updated=updateAtmosphere(updated,'terminal',{ascii:{cell:6}});
+  updated=resetAtmosphere({...updated,transitions:false},'aero');
+  saveProfile(storage,updated,true);
+  saveProfile(storage,migrated,true);
+  const restored=restoreProfile(storage);
+  assert.equal(restored.transitions,false);
+  assert.equal(restored.activeId,'terminal');
+  assert.deepEqual(restored.byId.terminal.ascii,{mode:'Matrix',cell:6,gain:1.4});
+  assert.deepEqual(restored.byId.terminal.palette,{opacity:80});
+  assert.equal(restored.byId.aero,undefined);
+  assert.deepEqual(restored.byId.custom.ascii,migrated.byId.custom.ascii);
+  for (const [key,value] of Object.entries(legacy)) assert.equal(storage.getItem(key),value);
+});
+
+test('v2 reads valid fields independently and keeps the v1 backup for invalid versions', () => {
+  const saved=JSON.stringify({version:2,activeId:'constructor',transitions:'bad',byId:{
+    aero:{transparency:-1,aero:{background:'url(x)',gloss:64,brightness:999},ascii:{palette:'unknown',tint:'#123456',cell:20,fps:8,mode:'Выкл'}},
+    terminal:{ascii:{gain:'1.2',original:0,glyphs:'*'.repeat(50)}},
+    fake:{ascii:{mode:'Matrix'}},
+  }});
+  const recovered=restoreProfile(profile({[profileKey]:saved}));
+  assert.equal(recovered.activeId,'aero');
+  assert.equal(recovered.transitions,true);
+  assert.deepEqual(recovered.byId.aero.aero,{gloss:64});
+  assert.equal(recovered.byId.aero.transparency,undefined);
+  assert.deepEqual(recovered.byId.aero.ascii,{tint:'#123456',fps:8,mode:'Выкл'});
+  assert.deepEqual(recovered.byId.terminal.ascii,{original:0,glyphs:'*'.repeat(32)});
+  assert.equal(recovered.byId.fake,undefined);
+  const older=JSON.stringify({version:1,activeId:'custom',custom:{ink:'#cacaca'},transparency:66});
+  for (const future of ['{','{"version":3}']) {
+    const storage=profile({[profileKey]:future,[preferenceKey]:older});
+    const migrated=restoreProfile(storage);
+    assert.equal(migrated.activeId,'custom');
+    assert.deepEqual(migrated.byId.custom.palette,{ink:'#cacaca'});
+    assert.equal(migrated.byId.aero.transparency,66);
+    saveProfile(storage,migrated,true);
+    assert.equal(storage.getItem(profileKey),future);
+  }
+});

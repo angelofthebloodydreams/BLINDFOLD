@@ -1,10 +1,12 @@
 import {NavIcon} from "./NavIcon";
-import {AeroProgress} from './AeroProgress';
+import {ProgressBar} from './ui/ProgressBar';
 import {errorText,tr} from './language';
 import {createPortal} from 'react-dom';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {listen} from '@tauri-apps/api/event';
 import {invoke} from '@tauri-apps/api/core';
+import type {ComponentVariants} from './ui/layouts';
+import type {Name} from './themes';
 
 type Album = {title: string; artist: string; cover: number | null; count: number};
 export type LibraryTrack = Omit<Album, 'count'> & {
@@ -26,7 +28,7 @@ type ScanEvent =
   | {state: 'cancelled'}
   | {state: 'failed'; error: string};
 
-export function Cover({id}: {id: number | null}) {
+export function Cover({id,variant}: {id: number | null; variant:Name}) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     setUrl('');
@@ -43,7 +45,7 @@ export function Cover({id}: {id: number | null}) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [id]);
-  return <span className="cover" aria-hidden="true">
+  return <span className="cover" aria-hidden="true" data-variant={variant}>
     {url ? <img src={url} alt="" loading="lazy" onError={() => setUrl('')}/> : <span>♫</span>}
   </span>;
 }
@@ -81,15 +83,16 @@ function ScanStatus({state, cancelling, minimized, onCancel}: {
       <span>{state.total === null ? `${tr('Найдено:')} ${state.found}` : `${tr('Обработано:')} ${state.processed} / ${state.total} · ${percent}%`}</span>
     </div>
     <div className="scan-status-controls">
-      <AeroProgress label={stage} paused={minimized} percent={percent}
+      <ProgressBar label={stage} paused={minimized} percent={percent}
         description={state.total === null ? undefined : `${tr("Обработано:")} ${state.processed} / ${state.total}`}/>
       <button type="button" disabled={cancelling} onClick={onCancel}>{tr('Отмена')}</button>
     </div>
   </div>;
 }
 
-export function Library({onPlay, busy, current, minimized}: {
+export function Library({onPlay, busy, current, minimized, toolbarHost, variants, onOpenSettings}: {
   onPlay: (track: LibraryTrack, view:PlaybackView) => void; busy: boolean; current: number | null; minimized: boolean;
+  toolbarHost: HTMLDivElement|null; variants: ComponentVariants; onOpenSettings:()=>void;
 }) {
   const [mode, setMode] = useState<'albums' | 'tracks'>('albums');
   const [lists,setLists]=useState<List[]>([]);
@@ -212,7 +215,7 @@ export function Library({onPlay, busy, current, minimized}: {
   const empty = result && !result.albums.length && !result.tracks.length;
   useEffect(()=>{const sync=()=>setRevision(v=>v+1);window.addEventListener('lists-changed',sync);return()=>window.removeEventListener('lists-changed',sync)},[]);
   return <div className="library-layout">
-    <nav className="library-nav" aria-label={tr("Медиатека")}>
+    <nav className="library-nav" aria-label={tr("Медиатека")} data-variant={variants.navigation}>
       <button aria-pressed={list===null && mode === 'albums'} onClick={() => navigate('albums')}><NavIcon name="albums"/>{tr("Альбомы")}</button>
       <button aria-pressed={list===null && mode === 'tracks'} onClick={() => navigate('tracks')}><NavIcon name="tracks"/>{tr("Треки")}</button>
       {lists.map(item=><button key={item.id} aria-pressed={list===item.id} onClick={()=>{setList(item.id);setAlbum(null);setPage(0);setEditing(false);setQuery('')}}><NavIcon name={item.id===1?"queue":item.id===2?"heart":"list"}/>{item.id<=2?tr(item.name):item.name} · {item.count}</button>)}
@@ -224,17 +227,18 @@ export function Library({onPlay, busy, current, minimized}: {
           {error&&<small role="alert">{errorText(error)}</small>}
           <div><button type="button" onClick={()=>playlistDialog.current?.close()}>{tr("Отмена")}</button><button disabled={!draft.trim()}>{tr("Создать")}</button></div>
         </form></dialog>}
-    <button className="settings-launch" onClick={()=>document.querySelector<HTMLDialogElement>("#player-settings")?.showModal()}><NavIcon name="settings"/>{tr("Настройки")}</button></nav>
-    <section ref={section} data-result-key={resultKey} className="library-content" aria-label={tr("Музыкальная коллекция")}>
-      {document.getElementById("library-tools")&&createPortal(<div className="library-toolbar">
+    <button className="settings-launch" onClick={onOpenSettings}><NavIcon name="settings"/>{tr("Настройки")}</button></nav>
+    <section ref={section} data-result-key={resultKey} className="library-content" aria-label={tr("Музыкальная коллекция")}
+      data-variant={list===1?variants.playbackQueue:variants.musicLibrary}>
+      {toolbarHost&&createPortal(<div className="library-toolbar">
         <input type="search" aria-label={tr("Поиск по медиатеке")} placeholder={tr("Поиск по медиатеке…")} value={query}
           onChange={event => {setQuery(event.target.value); setPage(0);}}/>
         <button disabled={scanning || requesting} onClick={() => void scan(true)}>{tr("＋ Добавить папку")}</button>
         <button disabled={scanning || requesting} aria-label={tr("Обновить папки")} title={tr("Обновить папки")} onClick={()=>void scan(false)}><NavIcon name="refresh"/></button>
-      <button title={tr("Альбомы")} onClick={()=>navigate("albums")}>⊞</button><button title={tr("Треки")} onClick={()=>navigate("tracks")}>☷</button></div>,document.getElementById("library-tools")!)}
+      <button title={tr("Альбомы")} onClick={()=>navigate("albums")}>⊞</button><button title={tr("Треки")} onClick={()=>navigate("tracks")}>☷</button></div>,toolbarHost)}
       <div className={album?"library-heading album-heading":"library-heading"}>
         {album && <button className="album-back" onClick={()=>navigate('albums')} aria-label={tr("Назад к альбомам")}>←</button>}
-        {album && <Cover id={album.cover}/>}
+        {album && <Cover id={album.cover} variant={variants.albumArtwork}/>}
         <div className="library-heading-copy">
           <h1>{activeList ? (activeList.id<=2?tr(activeList.name):activeList.name) : album ? album.title || tr('Без альбома') : tr(showAlbums ? 'Альбомы' : 'Треки')}</h1>
           {album && <small>{[album.artist || tr("Неизвестный исполнитель"),album.count+" "+tr("тр.")].join(" · ")}</small>}
@@ -256,7 +260,7 @@ export function Library({onPlay, busy, current, minimized}: {
       {showAlbums && <div className="album-grid">
         {result?.albums.map(item => <button key={JSON.stringify([item.title, item.artist])} className="album-card" title={[item.title,item.artist].join(" — ")}
           onClick={() => {albumPosition.current={top:section.current?.scrollTop??0,page};if(section.current)section.current.scrollTop=0;setAlbum(item); setPage(0); setSort('title');}}>
-          <Cover id={item.cover}/><strong>{item.title || tr('Без альбома')}</strong>
+          <Cover id={item.cover} variant={variants.albumArtwork}/><strong>{item.title || tr('Без альбома')}</strong>
           <small>{item.artist || tr('Неизвестный исполнитель')} · {item.count}</small>
         </button>)}
       </div>}

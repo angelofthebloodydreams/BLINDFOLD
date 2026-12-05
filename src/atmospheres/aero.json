@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "identity": {"id": "aero", "name": "Aero"},
+  "palette": {"surface": "#b9edf1", "ink": "#073c4e", "accent": "#147e82", "ascii": "#e6fffc", "rim": "#f2ffff", "sceneryAccent": "#33bec1"},
+  "materials": {
+    "opacity": 30, "background": "Nature", "glassBlur": 6, "chrome": "aero", "surfaceStyle": "aero",
+    "wallpaper": {"brightness": 100, "blur": 0, "saturation": 110, "zoom": 100, "opacity": 68}
+  },
+  "typography": {"font": "Segoe UI", "settingsTitleSize": 22, "settingsTitleWeight": 600},
+  "components": {"variant": "Aero"},
+  "motion": {"preset": "theme-css", "progressMs": 180, "progressEasing": "ease-out", "sceneryEffects": 2},
+  "layout": {"preset": "player"},
+  "visualizer": {"mode": "Ocean", "cellSize": 9},
+  "window": {"effect": "acrylic"},
+  "lighting": {"gloss": 55},
+  "shadows": {"depth": 45},
+  "geometry": {"displayRadius": 12, "frameRadius": 17}
+}

@@ -1,6 +1,6 @@
 import {Channel, invoke} from '@tauri-apps/api/core';
 import {useEffect, useRef, useState} from 'react';
-import {AeroProgress} from './AeroProgress';
+import {ProgressBar} from './ui/ProgressBar';
 import {errorText, language, tr} from './language';
 import {WhatsNew} from './WhatsNew';
 
@@ -94,7 +94,7 @@ export function UpdateSettings({paused, install, showUpdates}: {
         void download();
       } : undefined}/>}
     {transfer && ['downloading','verifying'].includes(phase) && <>
-      <AeroProgress label={tr(labels[phase])} percent={percent} paused={paused}/>
+      <ProgressBar label={tr(labels[phase])} percent={percent} paused={paused}/>
       <small>{bytes(transfer.received)}{transfer.total !== null && ' / ' + bytes(transfer.total)}{percent !== undefined && ' · ' + percent + '%'}</small>
     </>}
     {offer?.available && !ready && <button disabled={busy || !info?.configured} onClick={download}>{tr('Скачать обновление')}</button>}

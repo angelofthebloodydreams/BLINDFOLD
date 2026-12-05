@@ -1,4 +1,4 @@
-export function AeroProgress({label, percent, description, paused}: {
+export function ProgressBar({label, percent, description, paused}: {
   label: string; percent?: number; description?: string; paused: boolean;
 }) {
   return <div className="scan-progress" role="progressbar" aria-label={label}

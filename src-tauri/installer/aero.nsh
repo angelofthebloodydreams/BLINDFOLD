@@ -24,6 +24,30 @@ Function BlindfoldWelcomeClosed
   ${NSD_FreeImage} $AeroWaterBitmap
 FunctionEnd
 
+!macro BlindfoldNotifyShellItem PATH
+  ; SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSH
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x1005, w "${PATH}", p 0)'
+!macroend
+
+!macro BlindfoldNotifyShortcut PATH
+  !insertmacro IsShortcutTarget "${PATH}" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 = 1
+    !insertmacro BlindfoldNotifyShellItem "${PATH}"
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  Push $0
+  !insertmacro BlindfoldNotifyShellItem "$INSTDIR\${MAINBINARYNAME}.exe"
+  !insertmacro BlindfoldNotifyShortcut "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro BlindfoldNotifyShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  ${If} $AppStartMenuFolder != ""
+    !insertmacro BlindfoldNotifyShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+  ${EndIf}
+  Pop $0
+!macroend
+
 LangString BlindfoldWelcome 1049 "Добро пожаловать в Blindfold"
 LangString BlindfoldIntro 1049 "Close your eyes. Open your ears.$\r$\n$\r$\nУстановите плеер для своей музыкальной коллекции. На следующем шаге можно выбрать папку для Blindfold."
 LangString BlindfoldReady 1049 "Blindfold готов к работе"

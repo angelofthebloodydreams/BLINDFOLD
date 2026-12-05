@@ -10,7 +10,7 @@ Blindfold — бесплатный музыкальный плеер для Wind
 
 [![Скачать для Windows x64](docs/identity/download-ru.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-[Прямая загрузка 0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.2/Blindfold_0.1.2_x64-setup.exe)
+[Прямая загрузка 0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.3/Blindfold_0.1.3_x64-setup.exe)
 
 ## В плеере
 
@@ -26,13 +26,13 @@ Blindfold — бесплатный музыкальный плеер для Wind
 
 Скриншоты сняты с демонстрационной медиатекой и тестовым каналом обновлений. На GIF сцены реагируют на тестовый сигнал.
 
-## Что нового в v0.1.2
+## Что нового в v0.1.3
 
-Семь исправлений охватывают аудиовывод, переходы по очереди, восстановление сеанса, индексацию медиатеки и поведение визуализатора. Сканирование показывает реальный прогресс и поддерживает безопасную отмену. Встроенный updater показывает список изменений и проверяет скачанный установщик перед установкой. У плеера новая стеклянная иконка и отображаемое имя **Blindfold**.
+Atmosphere Foundation переводит Aero на движок манифестов. У каждой из четырёх существующих тем теперь свои настройки оформления и ASCII. Плавные переходы учитывают системное ограничение анимации и отключаются в настройках. В 0.1.3 также обновляются значки ярлыков после установки и восстановлен исходный градиент панели ASCII в Aero.
 
 ![Окно «Что нового?» из сборки разработки v0.1.2](docs/blindfold-whats-new-ru.png)
 
-[Полное описание v0.1.2](docs/v0.1.2.md#русский) · [История изменений](docs/CHANGELOG.md)
+[Полное описание v0.1.3](docs/v0.1.3.md#русский) · [История изменений](docs/CHANGELOG.md)
 
 ## Будущее Blindfold
 
@@ -41,7 +41,7 @@ Blindfold — бесплатный музыкальный плеер для Wind
 | | Направление |
 |:--:|:--|
 | <img src="docs/identity/audio.svg" width="30" height="30" alt=""> | **Advanced Audio Engine**<br>Bit-perfect, Gapless, ReplayGain, эквалайзер и DSP. |
-| <img src="docs/identity/atmospheres.svg" width="30" height="30" alt=""> | **Atmospheres**<br>Визуальные миры со своим интерфейсом и атмосферой. |
+| <img src="docs/identity/atmospheres.svg" width="30" height="30" alt=""> | **Новые атмосферы**<br>Визуальные миры со своим оформлением и альтернативными компоновками. |
 | <img src="docs/identity/ascii.svg" width="30" height="30" alt=""> | **ASCII Engine**<br>Живые процедурные миры, которые реагируют на музыку. |
 | <img src="docs/identity/universe.svg" width="30" height="30" alt=""> | **Atmosphere Universe**<br>Интерактивная вселенная живых сфер. |
 | <img src="docs/identity/atmosphere-studio.svg" width="30" height="30" alt=""> | **Atmosphere Studio**<br>Создание собственных атмосфер. |
@@ -53,9 +53,9 @@ Blindfold — бесплатный музыкальный плеер для Wind
 ## Требования и участие
 
 - Windows x64, WebView2 Runtime и устройство аудиовывода. Проверено на Windows 11 x64. Минимальные требования к CPU, памяти и GPU пока не измерены.
-- У установщика 0.1.2 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.2). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
+- У установщика 0.1.3 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.3). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
 - Точный gapless пока не подтверждён. Импорт CUE и ReplayGain пока не реализованы. Оставшиеся проверки совместимости перечислены [в дорожной карте](docs/ROADMAP.md#русский).
 
 [Сообщить об ошибке или предложить идею](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Участие в разработке](docs/CONTRIBUTING.md) · [Руководство](docs/guide.md)
 
-Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.2](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.2/Blindfold-0.1.2-notices.zip).
+Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.3/Blindfold-0.1.3-notices.zip).

@@ -5,30 +5,16 @@ import {invoke} from '@tauri-apps/api/core';
 
 import {glyphRenderer} from './glyphRenderer';
 import {ModePicker} from "./ModePicker";
+import {useAsciiSettings,useAtmosphere} from './atmospheres/Provider';
+import {asciiPalettes} from './atmospheres/overrides';
 import {scene,modes,symbols,type Mode,type Frame,type Bitmap} from "./scenes";
 const silentFrame:Frame={spectrum:Array(64).fill(0),wave:Array.from({length:64},()=>[0,0])};
-function setting(key:string,fallback:number,min:number,max:number){
-  const raw=localStorage.getItem("blindfold.visual."+key);
-  const n=raw===null?fallback:Number(raw);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
-}
 export function Visualizer({settingsHost,playing,minimized, track,coverId}: {settingsHost:HTMLDivElement|null;playing:boolean; minimized:boolean; track:string;coverId:number|null}) {
-  const [mode,setMode]=useState<Mode>(()=>modes.find(m=>m===localStorage.getItem("blindfold.visual.mode"))??"Ocean");
-  const [fps,setFps]=useState(()=>setting("fps",25,8,40));
-  const [gain,setGain]=useState(()=>setting("gain",1,0.5,2));
-  const [cell,setCell]=useState(()=>setting("cell",9,6,12));
-  const [smooth,setSmooth]=useState(()=>setting("smooth",0.25,0,0.85));
-  const [glyphs,setGlyphs]=useState(()=>localStorage.getItem("blindfold.visual.glyphs")||".:-=+*#%@");
+  const active=useAtmosphere();
+  const {settings:{mode,fps,gain,cell,smooth,glyphs,contrast,invert,original,palette,tint},update}=useAsciiSettings();
   const [cover,setCover]=useState<Bitmap|null>(null);
-  const [contrast,setContrast]=useState(()=>setting("contrast",1.25,0.5,2));
-  const [invert,setInvert]=useState(()=>setting("invert",0,0,1));
-  const [original,setOriginal]=useState(()=>setting("original",1,0,1));
   const phase=useRef(0);
-  const [palette,setPalette]=useState(()=>localStorage.getItem("blindfold.visual.palette")??"Океан");
-  const [tint,setTint]=useState(()=>localStorage.getItem("blindfold.visual.tint")??"#8cf0dd");
   const palettes:Record<string,string[]>={"Океан":["#558cab","#70bfc5","#99dfe1","#c7f5ed","#f4fff9"],"Закат":["#ab658e","#db8eae","#ffbb9a","#ffe3a9","#fff6df"],"Неон":["#977eef","#b582ff","#5cdaff","#68ffe3","#efffb9"],"Свой цвет":[tint]};
-  useEffect(()=>{
-    for(const [k,v] of Object.entries({mode,fps,gain,cell,smooth,glyphs,palette,tint,contrast,invert,original}))localStorage.setItem("blindfold.visual."+k,String(v));
-  },[mode,fps,gain,cell,smooth,glyphs,palette,tint,contrast,invert,original]);
   useEffect(()=>{
     let active=true;setCover(null);
     if(mode==="Album ASCII"&&coverId!==null){
@@ -48,6 +34,21 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
   const canvas=useRef<HTMLCanvasElement>(null);
   const panel=useRef<HTMLElement>(null);
   const last=useRef<Frame|null>(null);
+  const drawLoop=useRef<{draw:()=>void; visibility:()=>void}|null>(null);
+  const visualRequest=useRef<Promise<Frame|null>|null>(null);
+  useEffect(()=>{
+    const draw=()=>drawLoop.current?.draw();
+    const visibility=()=>drawLoop.current?.visibility();
+    const observer=new ResizeObserver(draw);
+    if(canvas.current)observer.observe(canvas.current);
+    document.addEventListener('visibilitychange',visibility);
+    document.addEventListener('blindfold-theme',draw);
+    return ()=>{
+      observer.disconnect();
+      document.removeEventListener('visibilitychange',visibility);
+      document.removeEventListener('blindfold-theme',draw);
+    };
+  },[]);
   useEffect(()=>{last.current=null},[track]);
   useEffect(()=>{
     const el=canvas.current;
@@ -120,7 +121,8 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
       if(!active || pending || !playing || mode==='Album ASCII' || document.hidden)return;
       pending=true;
       try{
-        const frame=await invoke<Frame|null>('visual_frame');
+        visualRequest.current??=invoke<Frame|null>('visual_frame').finally(()=>{visualRequest.current=null});
+        const frame=await visualRequest.current;
         if(active && frame && !document.hidden){const previous=last.current;
           frame.spectrum=frame.spectrum.map((v,i)=>Math.min(1,gain*v)*(1-smooth)+(previous?.spectrum[i]??Math.min(1,gain*v))*smooth);
           frame.wave=frame.wave.map(([a,b])=>[Math.max(-1,a*gain),Math.min(1,b*gain)]);
@@ -131,27 +133,26 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
       finally{pending=false;if(active && !document.hidden)timer=setTimeout(tick,1000/fps)}
     }
     function visibility(){clearTimeout(timer);if(!document.hidden){previousTime=performance.now();draw();void tick()}}
-    const observer=new ResizeObserver(draw);observer.observe(el);
-    document.addEventListener('visibilitychange',visibility);document.addEventListener('blindfold-theme',draw);
+    drawLoop.current={draw,visibility};
     draw();void tick();
-    return ()=>{active=false;clearTimeout(timer);observer.disconnect();document.removeEventListener('blindfold-theme',draw);document.removeEventListener('visibilitychange',visibility)};
+    return ()=>{active=false;clearTimeout(timer);drawLoop.current=null};
   },[minimized,mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original]);
-  return <section className="visualizer" ref={panel} data-off={mode==='Выкл'}>
-    <div><ModePicker mode={mode} select={setMode}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
+  return <section className="visualizer" ref={panel} data-off={mode==='Выкл'} data-variant={active.variants.visualizer}>
+    <div><ModePicker mode={mode} select={mode=>update({mode})}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
       const action=document.fullscreenElement?document.exitFullscreen():panel.current?.requestFullscreen();
       action?.catch(e=>setError(String(e)));
     }}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
-    {mode!=='Выкл' && <canvas ref={canvas} aria-label={mode}/>}
+    <canvas ref={canvas} aria-label={mode} hidden={mode==='Выкл'}/>
     {mode==="Album ASCII" && coverId===null && <small>{tr("У трека нет доступной обложки")}</small>}
-    {settingsHost&&createPortal(<div className="visual-settings"><label>{tr("Режим визуализации")}<select value={mode} onChange={e=>setMode(e.target.value as Mode)}>{modes.map(m=><option key={m} value={m}>{m==="Ocean"?tr("Морская волна"):tr(m)}</option>)}</select></label>
-      {mode==='Album ASCII'&&<><label>{tr('Контраст')}<input type="range" style={{"--fill":(100*(contrast-0.5)/(2-0.5))+"%"} as React.CSSProperties} min=".5" max="2" step=".05" value={contrast} onChange={e=>setContrast(e.target.valueAsNumber)}/><output>{contrast}</output></label><label>{tr('Инверсия')}<input type="checkbox" checked={!!invert} onChange={e=>setInvert(+e.target.checked)}/></label><label>{tr('Цвета обложки')}<input type="checkbox" checked={!!original} onChange={e=>setOriginal(+e.target.checked)}/></label></>}<label>FPS <input type="range" style={{"--fill":(100*(fps-8)/(40-8))+"%"} as React.CSSProperties} min="8" max="40" value={fps} onChange={e=>setFps(e.target.valueAsNumber)}/><output>{fps}</output></label>
-      <label>{tr("Чувствительность ")}<input type="range" style={{"--fill":(100*(gain-0.5)/(2-0.5))+"%"} as React.CSSProperties} min="0.5" max="2" step=".05" value={gain} onChange={e=>setGain(e.target.valueAsNumber)}/><output>{gain}</output></label>
-      <label>{tr("Сглаживание ")}<input type="range" style={{"--fill":(100*(smooth-0)/(0.85-0))+"%"} as React.CSSProperties} min="0" max=".85" step=".05" value={smooth} onChange={e=>setSmooth(e.target.valueAsNumber)}/><output>{smooth}</output></label>
-      <label>{tr("Размер символа ")}<input type="range" style={{"--fill":(100*(cell-6)/(12-6))+"%"} as React.CSSProperties} min="6" max="12" value={cell} onChange={e=>setCell(e.target.valueAsNumber)}/><output>{cell}</output></label>
-      <label>{tr("Палитра ")}<select value={palette} onChange={e=>setPalette(e.target.value)}>{["Цвет темы",...Object.keys(palettes)].map(p=><option key={p} value={p}>{tr(p)}</option>)}</select></label>
-      {palette==="Свой цвет" && <input aria-label={tr("Цвет символов")} type="color" value={tint} onChange={e=>setTint(e.target.value)}/>}
-      <label>{tr("Набор ")}<select value="" onChange={e=>{if(e.target.value)setGlyphs(e.target.value)}}><option value="">{tr("Выбрать…")}</option><option value="·∘○◌◎◉●">{tr("Пузырьки")}</option><option value="⠁⠃⠇⠏⠟⠿⣿">{tr("Брайль")}</option><option value="·░▒▓█">{tr("Блоки")}</option><option value=".:-=+*#%@">{tr("Классика")}</option></select></label>
-      <label>{tr("Символы ")}<input value={glyphs} maxLength={32} onChange={e=>setGlyphs(e.target.value)} /></label></div>,settingsHost)}
+    {settingsHost&&createPortal(<div className="visual-settings"><label>{tr("Режим визуализации")}<select value={mode} onChange={e=>update({mode:e.target.value as Mode})}>{modes.map(m=><option key={m} value={m}>{m==="Ocean"?tr("Морская волна"):tr(m)}</option>)}</select></label>
+      {mode==='Album ASCII'&&<><label>{tr('Контраст')}<input type="range" style={{"--fill":(100*(contrast-0.5)/(2-0.5))+"%"} as React.CSSProperties} min=".5" max="2" step=".05" value={contrast} onChange={e=>update({contrast:e.target.valueAsNumber})}/><output>{contrast}</output></label><label>{tr('Инверсия')}<input type="checkbox" checked={!!invert} onChange={e=>update({invert:+e.target.checked})}/></label><label>{tr('Цвета обложки')}<input type="checkbox" checked={!!original} onChange={e=>update({original:+e.target.checked})}/></label></>}<label>FPS <input type="range" style={{"--fill":(100*(fps-8)/(40-8))+"%"} as React.CSSProperties} min="8" max="40" value={fps} onChange={e=>update({fps:e.target.valueAsNumber})}/><output>{fps}</output></label>
+      <label>{tr("Чувствительность ")}<input type="range" style={{"--fill":(100*(gain-0.5)/(2-0.5))+"%"} as React.CSSProperties} min="0.5" max="2" step=".05" value={gain} onChange={e=>update({gain:e.target.valueAsNumber})}/><output>{gain}</output></label>
+      <label>{tr("Сглаживание ")}<input type="range" style={{"--fill":(100*(smooth-0)/(0.85-0))+"%"} as React.CSSProperties} min="0" max=".85" step=".05" value={smooth} onChange={e=>update({smooth:e.target.valueAsNumber})}/><output>{smooth}</output></label>
+      <label>{tr("Размер символа ")}<input type="range" style={{"--fill":(100*(cell-6)/(12-6))+"%"} as React.CSSProperties} min="6" max="12" value={cell} onChange={e=>update({cell:e.target.valueAsNumber})}/><output>{cell}</output></label>
+      <label>{tr("Палитра ")}<select value={palette} onChange={e=>update({palette:e.target.value as typeof palette})}>{asciiPalettes.map(p=><option key={p} value={p}>{tr(p)}</option>)}</select></label>
+      {palette==="Свой цвет" && <input aria-label={tr("Цвет символов")} type="color" value={tint} onChange={e=>update({tint:e.target.value})}/>}
+      <label>{tr("Набор ")}<select value="" onChange={e=>{if(e.target.value)update({glyphs:e.target.value})}}><option value="">{tr("Выбрать…")}</option><option value="·∘○◌◎◉●">{tr("Пузырьки")}</option><option value="⠁⠃⠇⠏⠟⠿⣿">{tr("Брайль")}</option><option value="·░▒▓█">{tr("Блоки")}</option><option value=".:-=+*#%@">{tr("Классика")}</option></select></label>
+      <label>{tr("Символы ")}<input value={glyphs} maxLength={32} onChange={e=>update({glyphs:e.target.value})} /></label></div>,settingsHost)}
     {error && <small role="alert">{errorText(error)}</small>}
   </section>;
 }
