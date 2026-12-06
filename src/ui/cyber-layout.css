@@ -1,0 +1,168 @@
+/* Each grid item stays under its original React parent during a theme change. */
+html[data-surface=cybercore] .shell.cyber-layout {
+  --rail: linear-gradient(113deg, transparent 9%, #ffffffb3 22%, transparent 33% 65%, #e8f4ff99 79%, transparent 90%),
+    linear-gradient(178deg,#eef3fb,#8795ab 40%,#626f85 47%,#cbd4e2 65%,#8c99ac);
+  display: grid;
+  grid-template-columns: clamp(148px,18vw,232px) minmax(0,1fr) calc(var(--panel-width,38%) - 13%) clamp(215px,24vw,326px);
+  grid-template-rows: 45px clamp(130px,21vh,191px) 35px 66px auto minmax(0,1fr) auto;
+  padding: 6px; gap: 5px;
+  isolation: isolate;
+  reading-flow: grid-rows;
+  background: var(--token-polish),var(--token-chrome);
+}
+.cyber-layout > header, .cyber-layout > .workspace, .cyber-layout > .dock,
+.cyber-layout .dock .now-playing, .cyber-layout .dock .deck {display:contents}
+.cyber-layout > header::before, .cyber-layout > .dock::after, .cyber-layout .now-playing::before {
+  content:""; pointer-events:none; z-index:-1;
+  border:1px solid #49596d; border-radius:11px;
+  box-shadow:inset 0 1px 2px #fff, inset 0 -2px 3px #344254,0 1px 1px #e4efff;
+  background:var(--rail);
+}
+.cyber-layout > header::before {
+  grid-area:1/1/2/-1;border-radius:14px 14px 30px 9px;
+  background:linear-gradient(112deg, transparent 20%, #f9fcffcc 34%, transparent 42% 76%, #f7fbffa6 86%, transparent),
+    linear-gradient(174deg,#eef3fb,#a9b5c6 44%,#56657e 56%,#c2ccda 73%,#e0e6f0);
+}
+.cyber-layout > header .brand {
+  grid-area:1/1/2/4; display:grid; grid-template-columns:auto auto 1fr;
+  align-content:center; align-items:center; gap:0 12px; padding-left:19px;
+  min-width:0; color:#152237;
+}
+.cyber-layout .brand img {width:clamp(104px,12vw,164px);height:24px}
+.cyber-layout .brand small {grid-area:2/1;font-size:9px}
+.cyber-layout .brand .model-plate {
+  grid-area:1/2/3/3; align-self:center;
+  font:italic 700 clamp(10px,1vw,14px)/1.4 Consolas,monospace;letter-spacing:.24em;
+  color:#e4f2ff; padding:2px 16px; transform:skewX(-11deg);
+  background:var(--cyber-cobalt);border:1px solid #607caa;border-radius:9px 2px;
+  box-shadow:0 1px 0 #f4faff,inset 0 1px 3px #020e24;
+}
+.cyber-layout > header > button {grid-area:1/3/2/-1;justify-self:end;align-self:center;margin-right:112px;z-index:1}
+.cyber-layout > header .window-controls {grid-area:1/4;justify-self:end;align-self:center;margin-right:12px}
+.cyber-layout .now-playing::before {
+  grid-area:2/2/4/-1; border-radius:38px 13px 18px 13px;
+  background:radial-gradient(ellipse at 42% 0%,#224a985c,transparent 58%),var(--cyber-lcd);
+  border:3px ridge #99acca;
+  box-shadow:inset 3px 4px 12px #010519, inset 0 -2px 4px #3873dd,0 1px 2px #10192a;
+}
+.cyber-layout .dock .now-playing > .cover {
+  grid-area:2/1/4/2; width:auto;height:auto;aspect-ratio:auto;margin:1px;
+  border:6px ridge #afbbc9;border-radius:20px 11px 22px 10px;
+  background-color:#101d39;box-shadow:0 0 0 1px #2c394d,0 2px 3px #253349;
+}
+.cyber-layout .dock .now-playing > .cover img {object-fit:contain;background:#0a1326}
+.cyber-layout .dock .now-playing > div {
+  grid-area:2/2;min-width:0;align-self:center;
+  padding:0 8px 18px clamp(10px,2.4vw,36px);color:var(--ink);
+}
+.cyber-layout .dock .now-playing strong {
+  font:600 clamp(17px,2.1vw,32px)/1.14 Consolas,monospace;color:#e3efff;white-space:normal;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.cyber-layout .dock .now-playing small {margin-top:7px;color:#c0d8ff}
+.cyber-layout .dock .now-playing > button {grid-area:2/2;place-self:end start;margin:0 0 5px clamp(10px,2.4vw,36px);padding:2px 8px;line-height:1.15}
+.cyber-layout .workspace .visualizer:not(:fullscreen) {
+  grid-area:2/3/3/-1; display:grid;grid-template-rows:auto minmax(0,1fr);
+  width:auto;height:auto;min-width:0;min-height:0;margin:7px 10px 0 0;padding:2px 5px;
+  background:none;border:0;box-shadow:none;border-radius:4px;
+}
+.cyber-layout .visualizer .mode-trigger {font:12px Consolas,monospace;color:#d8eaff;background:#112450;border-color:#536f9c}
+.cyber-layout .visualizer:not(:fullscreen) canvas {width:100%;height:100%;min-height:0}
+.cyber-layout .workspace .divider {
+  display:block;grid-area:2/3;align-self:stretch;justify-self:start;z-index:1;
+  width:7px;margin:12px 0 4px -4px;border:0;
+  background:linear-gradient(90deg,transparent 2px,#96b6e855 3px,#162447 5px,transparent 6px);
+}
+.cyber-layout .workspace .divider:focus-visible {outline:2px solid var(--cyber-ice)}
+.cyber-layout .dock .timeline {grid-area:3/2/4/-1;margin:0 11px 6px 13px;min-width:0}
+.cyber-layout .timeline span {color:#bcecff;font:600 clamp(13px,1.6vw,21px) Consolas,monospace;font-variant-numeric:tabular-nums}
+.cyber-layout > .dock::after {grid-area:4/1/5/-1;border-radius:13px 31px 13px 24px}
+.cyber-layout .transport-buttons {
+  grid-area:4/1/5/-1;place-self:center;
+  display:grid;grid-template-columns:repeat(3,34px) 52px repeat(3,34px);gap:7px;align-items:center;
+}
+.cyber-layout .transport-buttons button {grid-row:1;height:33px;width:33px;padding:4px;border-radius:50%}
+.cyber-layout .transport-buttons button:first-child {grid-column:2}
+.cyber-layout .transport-buttons button:nth-child(2) {grid-column:3}
+.cyber-layout .transport-buttons button:nth-child(4) {grid-column:5}
+.cyber-layout .transport-buttons button:nth-child(5) {grid-column:6}
+.cyber-layout .transport-buttons button:nth-child(6) {grid-column:7}
+.cyber-layout .transport-buttons .play {grid-column:4;width:52px;height:52px;border:3px ridge #ceddf5}
+.cyber-layout .transport-buttons .play svg {width:22px;height:22px}
+.cyber-layout .dock .audio-output {display:contents}
+.cyber-layout .output-details {
+  grid-area:4/1/5/3;place-self:center start;margin-left:12px;padding:4px 12px;
+  max-width:min(100%, calc(50vw - 165px));border-radius:11px 5px;
+  background:var(--cyber-lcd);box-shadow:var(--cyber-recess);
+}
+.cyber-layout .dock .output-details small {font:11px/1.3 Consolas,monospace;color:#c5e1ff}
+.cyber-layout .audio-output .volume-control {grid-area:4/4;place-self:center end;margin-right:12px;color:#142139}
+.cyber-layout .audio-output input {width:clamp(65px,9vw,140px)}
+.cyber-layout #library-tools {grid-area:5/2/6/4;padding:4px 6px;border-radius:9px;background:var(--rail)}
+.cyber-layout #library-tools button {padding:4px 8px}
+.cyber-layout #library-tools input {padding:5px 8px}
+.cyber-layout .library-nav {grid-area:5/1/7/2;border-radius:16px 8px 21px 12px}
+.cyber-layout .library-content {grid-area:6/2/7/4;min-height:0;border-radius:8px 8px 15px 9px}
+.cyber-layout:not(:has(.queue-monitor)) :is(#library-tools,.library-content) {grid-column-end:-1}
+.cyber-layout .queue-monitor {
+  grid-area:5/4/7/-1;min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;
+  background:var(--cyber-lcd);color:var(--ink);border:2px ridge #a1b1c9;border-radius:12px 19px 13px 9px;
+  box-shadow:var(--cyber-recess);
+}
+.cyber-layout .queue-heading {position:sticky;top:0;width:100%;text-align:left;background:var(--cyber-cobalt);color:#eaf4ff;padding:7px 10px}
+.cyber-layout .queue-heading span {float:right}
+.cyber-layout .queue-monitor li button {
+  display:grid;grid-template-columns:2ch minmax(0,1fr) auto;align-items:center;gap:8px;
+  width:100%;padding:7px 9px;color:#dce7ff;background:transparent;
+  box-shadow:none;border:0;border-bottom:1px solid #354768;border-radius:0;text-align:left;
+}
+.cyber-layout .queue-monitor li button:is(:hover,[aria-current=true]) {background:var(--cyber-cobalt)}
+.cyber-layout .queue-monitor strong {font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cyber-layout .queue-monitor li span,.cyber-layout .queue-monitor time {font:12px Consolas,monospace;color:#c2d7ff}
+.cyber-layout .queue-monitor p {margin:10px}
+.cyber-layout > aside {grid-area:7/1/8/-1;max-height:60px;overflow:auto}
+.cyber-layout .library-nav > button {padding-block:5px}
+.cyber-layout .library-content .track-list {gap:2px}
+.cyber-layout .library-content .track-list button {
+  padding-block:4px;border:0;border-bottom:1px solid #354c71;border-radius:2px;box-shadow:none;
+}
+.cyber-layout .library-content .track-list button:not(:hover,[aria-current]) {background:linear-gradient(90deg,#152849,#10203c)}
+
+@media(max-width:1000px){
+  html[data-surface=cybercore] .shell.cyber-layout {grid-template-columns:145px minmax(0,1fr) calc(var(--panel-width,38%) - 9%) 175px;grid-template-rows:38px clamp(105px,19vh,145px) 31px 57px auto minmax(0,1fr) auto}
+  .cyber-layout .queue-monitor li button {gap:5px;font-size:13px}
+  .cyber-layout .transport-buttons {gap:5px}
+}
+@media(max-width:780px){
+  html[data-surface=cybercore] .shell.cyber-layout {
+    grid-template-columns:96px minmax(0,1fr) calc(var(--panel-width,38%) - 6%) 105px;
+    grid-template-rows:34px clamp(78px,17vh,109px) 28px 51px 36px auto minmax(0,1fr) auto;
+    gap:3px;padding:4px;
+  }
+  .cyber-layout > header .brand {padding-left:6px;gap:0 5px}
+  .cyber-layout .brand small {display:none}
+  .cyber-layout .brand img {width:92px;height:24px}
+  .cyber-layout .brand .model-plate {padding:1px 7px;letter-spacing:.12em}
+  .cyber-layout > header > button {font-size:12px;padding:3px 6px;margin-right:95px}
+  .cyber-layout > header .window-controls {margin-right:4px}
+  .cyber-layout .dock .now-playing small {font-size:11px;margin-top:3px}
+  .cyber-layout .dock .now-playing strong {font-size:16px}
+  .cyber-layout .dock .now-playing > div {padding-left:10px}
+  .cyber-layout .transport-buttons {grid-template-columns:repeat(3,26px) 39px repeat(3,26px);gap:3px}
+  .cyber-layout .transport-buttons button {min-width:0;min-height:0;width:26px;height:26px}
+  .cyber-layout .transport-buttons .play {width:39px;height:39px}
+  .cyber-layout .output-details {max-width:calc(50vw - 110px);margin-left:5px;padding:2px 6px;max-height:46px;overflow:auto}
+  .cyber-layout .dock .output-details small {font-size:10px}
+  .cyber-layout .audio-output .volume-control {min-height:17px;margin-right:5px}
+  .cyber-layout .workspace .visualizer:not(:fullscreen) {margin:3px 6px 0 0;gap:3px}
+  .cyber-layout .workspace .visualizer:not(:fullscreen) > div button {padding-block:1px}
+  .cyber-layout .queue-monitor {display:none}
+  .cyber-layout #library-tools {grid-area:6/1/7/-1}
+  .cyber-layout .library-content {grid-area:7/1/8/-1}
+  .cyber-layout .workspace .library-nav {
+    grid-area:5/1/6/-1;flex-flow:row nowrap;align-items:center;gap:3px;padding:0 4px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;border-radius:7px;
+  }
+  .cyber-layout .library-nav > button {flex:none;white-space:nowrap;margin:0;padding:2px 6px}
+  .cyber-layout > aside {grid-area:8/1/9/-1}
+}

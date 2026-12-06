@@ -11,6 +11,9 @@ import './library.css';
 import './themes.css';
 import './design.css';
 import './atmospheres/aero.css';
+import './atmospheres/cybercore.css';
+import './ui/cyber-layout.css';
+import './ui/cyber-components.css';
 import {AtmosphereBackdrop} from './atmospheres/Backdrop';
 import {WindowBar} from './WindowBar';
 import {Divider} from './Divider';
@@ -71,8 +74,8 @@ function App(){
   const alert=error||systemError;
   return <>
     <AtmosphereBackdrop playing={frame.playing}/>
-    <PlayerLayout preset={manifest.layout.preset} status={alert&&<aside role="alert">{errorText(alert)}</aside>} slots={{
-      brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small></div>,
+    <PlayerLayout preset={manifest.layout.preset} motionPaused={!!frame.minimized} status={alert&&<aside role="alert">{errorText(alert)}</aside>} slots={{
+      brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small>{manifest.layout.preset==='cybercore' && <b className="model-plate">{manifest.identity.name}</b>}</div>,
       libraryTools:<div id="library-tools" ref={setLibraryTools}/>,
       settings:<ThemeSettings dialog={settingsDialog} installUpdate={installUpdate} paused={!!frame.minimized} visualRef={setVisualSettings}
         audio={<label>{tr("Устройство вывода")}<select aria-label={tr("Устройство вывода")} disabled={busy} value={output} onFocus={()=>void refreshDevices()}
@@ -80,7 +83,7 @@ function App(){
           <option value="">{tr("Системное устройство")}</option><option value="wasapi-exclusive">WASAPI Exclusive · 24/96</option>{devices.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}/>,
       openFile:<button disabled={busy} onClick={()=>manual(player.open)}>{tr("＋ Открыть файл")}</button>,
       windowControls:<WindowBar variant={variants.windowControls}/>,
-      library:<Library toolbarHost={libraryTools} busy={busy} current={id??null} minimized={!!frame.minimized}
+      library:<Library toolbarHost={libraryTools} queuePanel={manifest.layout.preset==='cybercore'} busy={busy} current={id??null} minimized={!!frame.minimized}
         variants={variants} onOpenSettings={()=>settingsDialog.current?.showModal()}
         onPlay={(track,view)=>void manual(async()=>{const next=await player.playTrack(track.id);localStorage.setItem("blindfold.playback.view",JSON.stringify(view));return next})}/>,
       divider:<Divider/>,
@@ -91,7 +94,7 @@ function App(){
         onShuffle={()=>options({shuffle:!settings.shuffle})} onRepeat={()=>options({repeat:settings.repeat==='off'?'all':settings.repeat==='all'?'one':'off'})}
         onStep={step} onPlayPause={()=>act(()=>player.control(frame.playing?'pause':'play'))} onStop={()=>act(()=>player.control('stop'))}
         onSeek={seek=>act(()=>player.control({seek}))}/>,
-      audioOutput:<AudioOutput frame={frame} busy={busy} onVolume={value=>act(()=>player.control({volume:value/100}))}/>,
+      audioOutput:<AudioOutput frame={frame} busy={busy} split={manifest.layout.preset==='cybercore'} onVolume={value=>act(()=>player.control({volume:value/100}))}/>,
     }}/>
   </>;
 }

@@ -4,12 +4,13 @@ import {invoke} from '@tauri-apps/api/core';
 import {legacyIds, registry, resolveAtmosphere} from './engine';
 import {resetAtmosphere,restoreProfile,saveProfile,updateAtmosphere,type AtmosphereOverrides} from './storage';
 import {cssTokenValues} from './cssTokens';
-import {asciiDefaults,type AeroAppearance,type AsciiSettings} from './overrides';
+import {asciiDefaults,cybercoreControls,cybercoreId,type AeroAppearance,type AsciiSettings,type CybercoreAppearance} from './overrides';
 import './transitions.css';
 
 type Active = ReturnType<typeof resolveAtmosphere>;
 type AppearanceSettings = {
   transitions: boolean;
+  decorativeMotion: boolean;
   aero: Partial<AeroAppearance>|undefined;
   select: (id:string, patch?:AtmosphereOverrides)=>void;
   update: (id:string, patch:AtmosphereOverrides)=>void;
@@ -20,9 +21,11 @@ type AppearanceSettings = {
 const ActiveContext=createContext<Active>(null!);
 const AppearanceContext=createContext<AppearanceSettings>(null!);
 const AsciiContext=createContext<{settings:AsciiSettings; update:(patch:Partial<AsciiSettings>)=>void}>(null!);
+const CybercoreContext=createContext<CybercoreAppearance|null>(null);
 export const useAtmosphere=()=>useContext(ActiveContext);
 export const useAppearanceSettings=()=>useContext(AppearanceContext);
 export const useAsciiSettings=()=>useContext(AsciiContext);
+export const useCybercoreAppearance=()=>useContext(CybercoreContext);
 
 function applyAppearance({manifest, palette, tokens, surfaceStyle}: Active) {
   const root = document.documentElement;
@@ -42,9 +45,13 @@ export function AtmosphereProvider({children}: {children: ReactNode}) {
   const [profile,setProfile]=useState(()=>restoreProfile(localStorage));
   const initial=useRef(profile);
   const {activeId,transitions}=profile;
-  const {palette:custom,transparency,ascii}=profile.byId[activeId]??{};
+  const {palette:custom,transparency,ascii,cybercore}=profile.byId[activeId]??{};
   const aero=profile.byId[legacyIds.Aero]?.aero;
   const active=useMemo(()=>resolveAtmosphere({activeId,custom:{},paletteOverride:custom,transparency}),[activeId,custom,transparency]);
+  const gloss=active.tokens?.lighting?.gloss;
+  const cyberAppearance=useMemo<CybercoreAppearance|null>(()=>activeId===cybercoreId?
+    {chrome:gloss??64,titanium:50,cobalt:50,lcd:50,glow:50,effects:true,...cybercore}:null,[activeId,gloss,cybercore]);
+  const decorativeMotion=transitions&&cyberAppearance?.effects!==false;
   const [storageError, setStorageError] = useState('');
   const [windowError, setWindowError] = useState('');
   const nativeWindow=useRef<Promise<void>|undefined>(undefined);
@@ -52,6 +59,15 @@ export function AtmosphereProvider({children}: {children: ReactNode}) {
   const sequence=useRef(0);
 
   useLayoutEffect(() => applyAppearance(active), [active]);
+  useLayoutEffect(() => {document.documentElement.dataset.decorativeMotion=decorativeMotion?'on':'off'},[decorativeMotion]);
+  useLayoutEffect(() => {
+    const root=document.documentElement;
+    for(const [key] of cybercoreControls){
+      const property='--studio-'+key;
+      if(cyberAppearance)root.style.setProperty(property,String(cyberAppearance[key]/100));
+      else root.style.removeProperty(property);
+    }
+  },[cyberAppearance]);
   useLayoutEffect(() => {
     try {
       saveProfile(localStorage,profile,profile===initial.current);
@@ -98,15 +114,18 @@ export function AtmosphereProvider({children}: {children: ReactNode}) {
     const clear=()=>{if (transition.current===animation) transition.current=null};
     void animation.finished.then(clear,clear);
   },[activeId,transitions]);
-  const appearance=useMemo(()=>({transitions,aero,select,update,reset,setTransitions,error:storageError||windowError}),
-    [transitions,aero,select,update,reset,setTransitions,storageError,windowError]);
+  const appearance=useMemo(()=>({transitions,decorativeMotion,aero,select,update,reset,setTransitions,error:storageError||windowError}),
+    [transitions,decorativeMotion,aero,select,update,reset,setTransitions,storageError,windowError]);
   const asciiSettings=useMemo(()=>({
-    settings:{...asciiDefaults,mode:active.visualizerMode,cell:active.visualizerCell,...ascii},
+    settings:{...asciiDefaults,mode:active.visualizerMode,cell:active.visualizerCell,
+      palette:active.visualizerPalette==='theme'?'Цвет темы':asciiDefaults.palette,...ascii},
     update:(patch:Partial<AsciiSettings>)=>update(activeId,{ascii:patch}),
-  }),[activeId,active.visualizerMode,active.visualizerCell,ascii,update]);
+  }),[activeId,active.visualizerMode,active.visualizerCell,active.visualizerPalette,ascii,update]);
   return <ActiveContext.Provider value={active}>
     <AppearanceContext.Provider value={appearance}>
-      <AsciiContext.Provider value={asciiSettings}>{children}</AsciiContext.Provider>
+      <AsciiContext.Provider value={asciiSettings}>
+        <CybercoreContext.Provider value={cyberAppearance}>{children}</CybercoreContext.Provider>
+      </AsciiContext.Provider>
     </AppearanceContext.Provider>
   </ActiveContext.Provider>;
 }

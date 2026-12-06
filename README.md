@@ -10,29 +10,58 @@ Blindfold explores **The Future We Lost** through the glass, chrome and individu
 
 [![Download for Windows x64](docs/identity/download-en.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-[Direct download for 0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.3/Blindfold_0.1.3_x64-setup.exe)
+[Direct download for 0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.4/Blindfold_0.1.4_x64-setup.exe)
 
 ## Inside the player
 
-![Blindfold library and live visualizer in the v0.1.2 development build](docs/blindfold-library.png)
-
 - **Music library.** FLAC, MP3 and WAV, embedded tags and artwork, search, playlists, favorites and a playback queue with shuffle history.
 - **Sound.** System output and WASAPI Exclusive on compatible hardware. The file format and the active output format are shown separately.
-- **Appearance.** Aero glass, four built-in atmospheres with individual settings, and ASCII scenes with adjustable palettes, glyphs and sensitivity.
+- **Appearance.** Aero glass, individual settings for every atmosphere, and ASCII scenes with adjustable palettes, glyphs and sensitivity.
+
+<details>
+<summary>Classic ASCII scenes</summary>
 
 | Ocean | Terrain | Matrix |
 |:---:|:---:|:---:|
 | ![Ocean scene](docs/ocean.gif) | ![Terrain scene](docs/terrain.gif) | ![Matrix scene](docs/matrix.gif) |
 
-The screenshots use an isolated demo library and update feed. The GIFs show the scenes reacting to a test signal.
+The GIFs show the scenes reacting to a test signal.
 
-## What's new in v0.1.3
+</details>
 
-Atmosphere Foundation moves Aero onto a manifest-based engine and gives each of the four existing themes its own appearance and ASCII settings. Smooth transitions respect reduced motion and can be disabled. Version 0.1.3 also refreshes shortcut icons after installation and restores Aero’s ASCII panel gradient.
+## AERO and CYBERCORE
 
-![What's New dialog from the v0.1.2 development build](docs/blindfold-whats-new.png)
+AERO and CYBERCORE share the same playback engine, library, queue and ASCII Engine. Switching atmospheres keeps the current track and playback position.
 
-[Full release notes](docs/v0.1.3.md) · [Changelog](docs/CHANGELOG.md)
+**AERO.** Windows Vista glass, a bright library, and a dedicated side panel for the visualizer.
+
+![Blindfold AERO](docs/cybercore/aero.webp)
+
+**CYBERCORE.** Liquid Chrome and Titanium, a cobalt LCD above a dedicated transport with rotary volume, and a queue alongside the library.
+
+![Blindfold CYBERCORE](docs/cybercore/cybercore-en.webp)
+
+<details>
+<summary>CYBERCORE Studio</summary>
+
+Five controls adjust chrome reflections, Titanium texture, cobalt lighting, LCD brightness, and active-element glow.
+
+![CYBERCORE Studio](docs/cybercore/studio-en.webp)
+
+</details>
+
+<details>
+<summary>Three new CYBERCORE scenes</summary>
+
+| COBALT SPECTRUM | DIGITAL PULSE | ORBITAL SIGNAL |
+|:---:|:---:|:---:|
+| ![COBALT SPECTRUM](docs/cybercore/cobalt-spectrum.webp) | ![DIGITAL PULSE](docs/cybercore/digital-pulse.webp) | ![ORBITAL SIGNAL](docs/cybercore/orbital-signal.webp) |
+
+</details>
+
+Screenshots come from an isolated test build with a demo library.
+
+[Full v0.1.4 release notes](docs/v0.1.4.md#english) · [Changelog](docs/CHANGELOG.md)
 
 ## The future of Blindfold
 
@@ -53,12 +82,12 @@ Planned development directions.
 ## Requirements and participation
 
 - Windows x64 with WebView2 Runtime and an audio output device. Tested on Windows 11 x64. Minimum CPU, RAM and GPU requirements are still unmeasured.
-- The 0.1.3 installer has no Windows publisher signature. Its [release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.3) include a SHA-256 checksum. Tauri update signing and Windows Authenticode are separate.
+- The 0.1.4 installer has no Windows publisher signature. Its [release notes](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.4) include a SHA-256 checksum. Tauri update signing and Windows Authenticode are separate.
 - Sample-accurate gapless playback has not been verified. CUE import and ReplayGain are not implemented. See the [roadmap](docs/ROADMAP.md) for compatibility checks still pending.
 
 [Report a bug or suggest an idea](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Contributing](docs/CONTRIBUTING.md) · [Setup and build guide (RU)](docs/guide.md)
 
-Original code and documentation are licensed under [MIT](LICENSE). Dependencies retain their own licenses. [Third-party notices for 0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.3/Blindfold-0.1.3-notices.zip).
+Original code and documentation are licensed under [MIT](LICENSE). Dependencies retain their own licenses. [Third-party notices for 0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.4/Blindfold-0.1.4-notices.zip).
 
 ---
 
@@ -72,29 +101,58 @@ Blindfold — бесплатный музыкальный плеер для Wind
 
 [![Скачать для Windows x64](docs/identity/download-ru.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-[Прямая загрузка 0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.3/Blindfold_0.1.3_x64-setup.exe)
+[Прямая загрузка 0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.4/Blindfold_0.1.4_x64-setup.exe)
 
 ## В плеере
-
-![Медиатека и работающий визуализатор в сборке разработки v0.1.2](docs/blindfold-library.png)
 
 - **Медиатека.** FLAC, MP3 и WAV, встроенные теги и обложки, поиск, плейлисты, избранное и очередь с историей перемешивания.
 - **Звук.** Системный вывод и WASAPI Exclusive при поддержке устройства. Плеер отдельно показывает формат файла и параметры потока.
 - **Оформление.** Стекло Aero, пользовательские темы и ASCII-сцены с настройкой палитры, символов и чувствительности.
 
+<details>
+<summary>Классические ASCII-сцены</summary>
+
 | Морская волна | Рельеф | Matrix |
 |:---:|:---:|:---:|
 | ![Морская волна](docs/ocean.gif) | ![Рельеф](docs/terrain.gif) | ![Matrix](docs/matrix.gif) |
 
-Скриншоты сняты с демонстрационной медиатекой и тестовым каналом обновлений. На GIF сцены реагируют на тестовый сигнал.
+GIF показывают реакцию сцен на тестовый сигнал.
 
-## Что нового в v0.1.3
+</details>
 
-Atmosphere Foundation переводит Aero на движок манифестов. У каждой из четырёх существующих тем теперь свои настройки оформления и ASCII. Плавные переходы учитывают системное ограничение анимации и отключаются в настройках. В 0.1.3 также обновляются значки ярлыков после установки и восстановлен исходный градиент панели ASCII в Aero.
+## AERO и CYBERCORE
 
-![Окно «Что нового?» из сборки разработки v0.1.2](docs/blindfold-whats-new-ru.png)
+У AERO и CYBERCORE общие аудиодвижок, медиатека, очередь и ASCII Engine. Переключение атмосферы сохраняет текущий трек и позицию.
 
-[Полное описание v0.1.3](docs/v0.1.3.md#русский) · [История изменений](docs/CHANGELOG.md)
+**AERO.** Стекло Windows Vista, светлая медиатека и отдельная боковая панель визуализатора.
+
+![Blindfold AERO](docs/cybercore/aero.webp)
+
+**CYBERCORE.** Liquid Chrome и Titanium, верхний кобальтовый LCD, отдельная панель воспроизведения с вращающимся регулятором громкости и очередь рядом с медиатекой.
+
+![Blindfold CYBERCORE](docs/cybercore/cybercore-ru.webp)
+
+<details>
+<summary>CYBERCORE Studio</summary>
+
+Пять регуляторов меняют отражения хрома, текстуру Titanium, подсветку, яркость LCD и свечение активных элементов.
+
+![CYBERCORE Studio](docs/cybercore/studio-ru.webp)
+
+</details>
+
+<details>
+<summary>Три новые сцены CYBERCORE</summary>
+
+| COBALT SPECTRUM | DIGITAL PULSE | ORBITAL SIGNAL |
+|:---:|:---:|:---:|
+| ![COBALT SPECTRUM](docs/cybercore/cobalt-spectrum.webp) | ![DIGITAL PULSE](docs/cybercore/digital-pulse.webp) | ![ORBITAL SIGNAL](docs/cybercore/orbital-signal.webp) |
+
+</details>
+
+Снимки сделаны в изолированной тестовой сборке с демонстрационной медиатекой.
+
+[Полное описание v0.1.4](docs/v0.1.4.md#русский) · [История изменений](docs/CHANGELOG.md)
 
 ## Будущее Blindfold
 
@@ -115,9 +173,9 @@ Atmosphere Foundation переводит Aero на движок манифест
 ## Требования и участие
 
 - Windows x64, WebView2 Runtime и устройство аудиовывода. Проверено на Windows 11 x64. Минимальные требования к CPU, памяти и GPU пока не измерены.
-- У установщика 0.1.3 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.3). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
+- У установщика 0.1.4 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.4). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
 - Точный gapless пока не подтверждён. Импорт CUE и ReplayGain пока не реализованы. Оставшиеся проверки совместимости перечислены [в дорожной карте](docs/ROADMAP.md#русский).
 
 [Сообщить об ошибке или предложить идею](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Участие в разработке](docs/CONTRIBUTING.md) · [Руководство](docs/guide.md)
 
-Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.3/Blindfold-0.1.3-notices.zip).
+Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.4/Blindfold-0.1.4-notices.zip).

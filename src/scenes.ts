@@ -1,6 +1,7 @@
 import {ocean} from './ocean';
 import type {PaintCell} from './glyphRenderer';
-export const modes=['Ocean','Аэросферы','Водная рябь','Отблески','Spectrum','Waveform','Torus','Terrain','Fluid','Sphere','Particles','Galaxy','Matrix','Album ASCII','Выкл'] as const;
+import {cyberModes} from './cyberScenes';
+export const modes=['Ocean','Аэросферы','Водная рябь','Отблески','Spectrum','Waveform','Torus','Terrain','Fluid','Sphere','Particles','Galaxy','Matrix','Album ASCII','Выкл',...cyberModes] as const;
 export type Mode=typeof modes[number];
 export type Frame={spectrum:number[];wave:[number,number][]};
 export type Bitmap={width:number;height:number;data:Uint8ClampedArray};

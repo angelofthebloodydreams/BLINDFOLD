@@ -29,6 +29,27 @@ export function readAeroOverrides(value:unknown):Partial<AeroAppearance> {
   return result;
 }
 
+export const cybercoreId='cybercore';
+export const cybercoreControls = [
+  ['chrome','Хромированные отражения'],
+  ['titanium','Текстура титана'],
+  ['cobalt','Кобальтовая подсветка'],
+  ['lcd','Яркость LCD'],
+  ['glow','Свечение активных элементов'],
+] as const;
+export type CybercoreAppearance = Record<typeof cybercoreControls[number][0],number> & {effects:boolean};
+
+export function readCybercoreOverrides(value:unknown):Partial<CybercoreAppearance> {
+  const result:Partial<CybercoreAppearance>={};
+  if(!record(value))return result;
+  for(const [key] of cybercoreControls){
+    const number=value[key];
+    if(integerInRange(number,0,100))result[key]=number;
+  }
+  if(typeof value.effects==='boolean')result.effects=value.effects;
+  return result;
+}
+
 export const asciiPalettes = ['Цвет темы','Океан','Закат','Неон','Свой цвет'] as const;
 const asciiRanges = {
   fps:[8,40], gain:[0.5,2], cell:[6,12], smooth:[0,0.85], contrast:[0.5,2], invert:[0,1], original:[0,1],

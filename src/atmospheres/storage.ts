@@ -1,6 +1,6 @@
 import {colorKeys, fonts, isColor, isPercent, names, type Palette} from '../themes';
 import {legacyIds, lookup, record, registry, type Preferences} from './engine';
-import {readAeroOverrides,readAsciiOverrides,readLegacyAscii,type AeroAppearance,type AsciiSettings} from './overrides';
+import {cybercoreId,readAeroOverrides,readAsciiOverrides,readCybercoreOverrides,readLegacyAscii,type AeroAppearance,type AsciiSettings,type CybercoreAppearance} from './overrides';
 
 export const preferenceKey = 'blindfold.atmosphere.v1';
 const legacyKey = 'blindfold.theme.v1';
@@ -41,6 +41,7 @@ export function savePreferences(storage: Storage, prefs: Preferences, onlyIfMiss
 export const profileKey='blindfold.atmosphere.v2';
 export type AtmosphereOverrides = {
   palette?:Partial<Palette>; transparency?:number; aero?:Partial<AeroAppearance>; ascii?:Partial<AsciiSettings>;
+  cybercore?:Partial<CybercoreAppearance>;
 };
 export type AtmosphereProfile = {
   activeId:string; transitions:boolean; byId:Record<string,AtmosphereOverrides>;
@@ -57,6 +58,7 @@ export function restoreProfile(storage:Storage):AtmosphereProfile {
         transparency:id===legacyIds.Aero && isPercent(source.transparency)?source.transparency:undefined,
         aero:id===legacyIds.Aero?readAeroOverrides(source.aero):undefined,
         ascii:readAsciiOverrides(source.ascii),
+        ...(id===cybercoreId&&record(source.cybercore)?{cybercore:readCybercoreOverrides(source.cybercore)}:{}),
       };
     }
     return {activeId:lookup(typeof saved.activeId==='string'?saved.activeId:'').identity.id,transitions:saved.transitions!==false,byId};
@@ -65,7 +67,7 @@ export function restoreProfile(storage:Storage):AtmosphereProfile {
   const ascii=readLegacyAscii(storage);
   // The old preset applied to every theme. Seed independent overrides for the existing IDs.
   const byId:AtmosphereProfile['byId']=Object.fromEntries(
-    [...registry.keys()].map(id=>[id,{ascii:{...ascii}}]),
+    Object.values(legacyIds).map(id=>[id,{ascii:{...ascii}}]),
   );
   byId[legacyIds.Custom].palette=custom;
   byId[legacyIds.Aero].transparency=transparency;
@@ -84,10 +86,12 @@ export function resetAtmosphere(profile:AtmosphereProfile,id:string):AtmosphereP
 }
 export function updateAtmosphere(profile:AtmosphereProfile,id:string,patch:AtmosphereOverrides):AtmosphereProfile {
   if (!registry.has(id)) return profile;
+  const {cybercore,...overrides}=patch;
   const previous=profile.byId[id];
-  const next={...previous,...patch};
+  const next={...previous,...overrides};
   if (patch.palette) next.palette={...previous?.palette,...patch.palette};
   if (patch.aero) next.aero={...previous?.aero,...patch.aero};
   if (patch.ascii) next.ascii={...previous?.ascii,...patch.ascii};
+  if (id===cybercoreId && cybercore) next.cybercore={...previous?.cybercore,...readCybercoreOverrides(cybercore)};
   return {...profile,byId:{...profile.byId,[id]:next}};
 }

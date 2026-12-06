@@ -5,13 +5,17 @@ import {invoke} from '@tauri-apps/api/core';
 
 import {glyphRenderer} from './glyphRenderer';
 import {ModePicker} from "./ModePicker";
-import {useAsciiSettings,useAtmosphere} from './atmospheres/Provider';
+import {useAppearanceSettings,useAsciiSettings,useAtmosphere} from './atmospheres/Provider';
 import {asciiPalettes} from './atmospheres/overrides';
 import {scene,modes,symbols,type Mode,type Frame,type Bitmap} from "./scenes";
+import {cyberGlyphs,cyberInks,cyberScene,isCyberMode,updateCobaltPeaks} from './cyberScenes';
 const silentFrame:Frame={spectrum:Array(64).fill(0),wave:Array.from({length:64},()=>[0,0])};
 export function Visualizer({settingsHost,playing,minimized, track,coverId}: {settingsHost:HTMLDivElement|null;playing:boolean; minimized:boolean; track:string;coverId:number|null}) {
   const active=useAtmosphere();
+  const {decorativeMotion}=useAppearanceSettings();
   const {settings:{mode,fps,gain,cell,smooth,glyphs,contrast,invert,original,palette,tint},update}=useAsciiSettings();
+  const showCyber=active.manifest.identity.id==='cybercore'||isCyberMode(mode);
+  const ornamentalMotion=mode==='ORBITAL SIGNAL'&&decorativeMotion;
   const [cover,setCover]=useState<Bitmap|null>(null);
   const phase=useRef(0);
   const palettes:Record<string,string[]>={"Океан":["#558cab","#70bfc5","#99dfe1","#c7f5ed","#f4fff9"],"Закат":["#ab658e","#db8eae","#ffbb9a","#ffe3a9","#fff6df"],"Неон":["#977eef","#b582ff","#5cdaff","#68ffe3","#efffb9"],"Свой цвет":[tint]};
@@ -56,13 +60,17 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
     const ctx=el.getContext('2d');
     if(!ctx) return;
     const classic = glyphs === ".:-=+*#%@" || !glyphs;
+    const cyber = isCyberMode(mode);
     let alphabet = glyphs;
+    if (classic && cyber) alphabet = cyberGlyphs[mode];
     if (classic && mode === "Terrain") alphabet = "/─\\";
     if (classic && mode === "Matrix") alphabet = "0123456789ABCDEF";
     const chars=symbols(alphabet);
     let atlasKey="";
     let paint: ReturnType<typeof glyphRenderer>;
     let grid=new Float32Array(0), depth=new Float32Array(0);
+    const peaks=new Float32Array(mode==='COBALT SPECTRUM'?silentFrame.spectrum.length:0);
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
     function draw(){
       if(!el || !ctx || document.hidden) return;
       const width=el.clientWidth, height=el.clientHeight, scale=window.devicePixelRatio;
@@ -72,14 +80,20 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.globalAlpha=1;
       ctx.clearRect(0,0,width,height);
-      const frame=last.current??(track||mode==='Ocean'||mode==='Album ASCII'?silentFrame:null);
+      const frame=last.current??(track||cyber||mode==='Ocean'||mode==='Album ASCII'?silentFrame:null);
       if(!frame) return;
-      const pitch=mode==='Ocean'?cell*.60:cell;
+      const pitch=cyber?Math.max(cell*.82,width/144):mode==='Ocean'?cell*.60:cell;
+      const rowPitch=cyber?pitch*1.14:pitch*1.6;
       ctx.fillStyle=getComputedStyle(el).getPropertyValue('--ascii').trim() || '#e6fffc';ctx.font=(pitch*1.5)+'px Consolas, monospace';
-      const columns=Math.max(1,Math.floor(width/pitch)), rows=Math.max(1,Math.floor(height/(pitch*1.6)));
-      const colors=palettes[palette]??[String(ctx.fillStyle)];
+      const columns=Math.max(1,Math.floor(width/pitch)), rows=Math.max(1,Math.floor(height/rowPitch));
+      const colors=cyber&&palette==='Цвет темы'?cyberInks[mode]:palettes[palette]??[String(ctx.fillStyle)];
       const key=[scale,pitch,...colors].join("|");
-      if(key!==atlasKey){paint=glyphRenderer(ctx,chars,colors,pitch,scale);atlasKey=key}
+      if(key!==atlasKey){paint=glyphRenderer(ctx,chars,colors,pitch,scale,rowPitch);atlasKey=key}
+      if(cyber){
+        ctx.translate((width-columns*pitch)/2,(height-rows*rowPitch)/2);
+        cyberScene(mode,columns,rows,frame,peaks,ornamentalMotion&&!reducedMotion.matches?phase.current:0,paint);
+        return;
+      }
       if(mode==='Album ASCII'){
         if(!cover)return;
         const fit=Math.min(width/cover.width,height/cover.height);
@@ -128,6 +142,7 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
           frame.wave=frame.wave.map(([a,b])=>[Math.max(-1,a*gain),Math.min(1,b*gain)]);
           const now=performance.now(),dt=Math.min(.25,(now-previousTime)/1000);
           previousTime=now;
+          updateCobaltPeaks(peaks,frame.spectrum,dt);
           phase.current+=Math.max(...frame.spectrum)*2.4*dt;last.current=frame;draw();setError('')}
       }catch(e){if(active)setError(String(e))}
       finally{pending=false;if(active && !document.hidden)timer=setTimeout(tick,1000/fps)}
@@ -136,15 +151,15 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
     drawLoop.current={draw,visibility};
     draw();void tick();
     return ()=>{active=false;clearTimeout(timer);drawLoop.current=null};
-  },[minimized,mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original]);
+  },[minimized,mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original,ornamentalMotion]);
   return <section className="visualizer" ref={panel} data-off={mode==='Выкл'} data-variant={active.variants.visualizer}>
-    <div><ModePicker mode={mode} select={mode=>update({mode})}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
+    <div><ModePicker mode={mode} cyber={showCyber} select={mode=>update({mode})}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
       const action=document.fullscreenElement?document.exitFullscreen():panel.current?.requestFullscreen();
       action?.catch(e=>setError(String(e)));
     }}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
     <canvas ref={canvas} aria-label={mode} hidden={mode==='Выкл'}/>
     {mode==="Album ASCII" && coverId===null && <small>{tr("У трека нет доступной обложки")}</small>}
-    {settingsHost&&createPortal(<div className="visual-settings"><label>{tr("Режим визуализации")}<select value={mode} onChange={e=>update({mode:e.target.value as Mode})}>{modes.map(m=><option key={m} value={m}>{m==="Ocean"?tr("Морская волна"):tr(m)}</option>)}</select></label>
+    {settingsHost&&createPortal(<div className="visual-settings"><label>{tr("Режим визуализации")}<select value={mode} onChange={e=>update({mode:e.target.value as Mode})}>{modes.filter(m=>showCyber||!isCyberMode(m)).map(m=><option key={m} value={m}>{m==="Ocean"?tr("Морская волна"):tr(m)}</option>)}</select></label>
       {mode==='Album ASCII'&&<><label>{tr('Контраст')}<input type="range" style={{"--fill":(100*(contrast-0.5)/(2-0.5))+"%"} as React.CSSProperties} min=".5" max="2" step=".05" value={contrast} onChange={e=>update({contrast:e.target.valueAsNumber})}/><output>{contrast}</output></label><label>{tr('Инверсия')}<input type="checkbox" checked={!!invert} onChange={e=>update({invert:+e.target.checked})}/></label><label>{tr('Цвета обложки')}<input type="checkbox" checked={!!original} onChange={e=>update({original:+e.target.checked})}/></label></>}<label>FPS <input type="range" style={{"--fill":(100*(fps-8)/(40-8))+"%"} as React.CSSProperties} min="8" max="40" value={fps} onChange={e=>update({fps:e.target.valueAsNumber})}/><output>{fps}</output></label>
       <label>{tr("Чувствительность ")}<input type="range" style={{"--fill":(100*(gain-0.5)/(2-0.5))+"%"} as React.CSSProperties} min="0.5" max="2" step=".05" value={gain} onChange={e=>update({gain:e.target.valueAsNumber})}/><output>{gain}</output></label>
       <label>{tr("Сглаживание ")}<input type="range" style={{"--fill":(100*(smooth-0)/(0.85-0))+"%"} as React.CSSProperties} min="0" max=".85" step=".05" value={smooth} onChange={e=>update({smooth:e.target.valueAsNumber})}/><output>{smooth}</output></label>

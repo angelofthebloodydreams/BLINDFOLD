@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 2,
+  "identity": {"id": "cybercore", "name": "CYBERCORE"},
+  "palette": {
+    "surface": "#080f23", "ink": "#d5dde5", "accent": "#153fc7", "ascii": "#91e4ff", "rim": "#b7c8e0"
+  },
+  "materials": {"surfaceStyle": "cybercore", "chrome": "liquid", "opacity": 100},
+  "lighting": {"gloss": 64},
+  "shadows": {"depth": 58},
+  "geometry": {"frameRadius": 19, "displayRadius": 11},
+  "typography": {"font": "Segoe UI", "settingsTitleSize": 21, "settingsTitleWeight": 600},
+  "components": {"variant": "CYBERCORE"},
+  "motion": {"preset": "theme-css", "progressMs": 140, "progressEasing": "ease-out"},
+  "layout": {"preset": "cybercore"},
+  "visualizer": {"mode": "COBALT SPECTRUM", "cellSize": 8, "palette": "theme"},
+  "window": {"effect": "none"}
+}

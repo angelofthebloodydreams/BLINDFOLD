@@ -6,6 +6,8 @@ import {invoke} from '@tauri-apps/api/core';
 import {fonts,readTheme,type Palette} from './themes';
 import {legacyIds,registry} from './atmospheres/engine';
 import {useAppearanceSettings,useAtmosphere} from './atmospheres/Provider';
+import {cybercoreId} from './atmospheres/overrides';
+import {CybercoreStudio} from './ui/CybercoreStudio';
 
 export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{installUpdate:(version:string)=>Promise<void>;paused:boolean;audio:React.ReactNode;visualRef:(node:HTMLDivElement|null)=>void;dialog:RefObject<HTMLDialogElement|null>}){
   const [tab,setTab]=useState("Оформление");
@@ -41,6 +43,7 @@ export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{ins
           style={{"--fill":custom.opacity+"%"} as React.CSSProperties}
           onChange={event=>update(activeId,{palette:{opacity:event.target.valueAsNumber}})}/>
       </label>}
+      {activeId===cybercoreId && <CybercoreStudio/>}
       {name==='Custom' && <fieldset>
         {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><label key={k}>{tr(labels[k])}
           <input type="color" value={custom[k]} onChange={e=>edit({[k]:e.target.value})}/></label>)}

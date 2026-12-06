@@ -1,4 +1,11 @@
-import {names, type Name} from '../themes';
+import {names} from '../themes';
+
+const componentVariantNames = [...names, 'CYBERCORE'] as const;
+export type ComponentVariant = typeof componentVariantNames[number];
+
+export function isComponentVariant(value: unknown): value is ComponentVariant {
+  return componentVariantNames.some(variant => variant === value);
+}
 
 const playerRegions = {
   header: ['brand','libraryTools','settings','openFile','windowControls'],
@@ -12,6 +19,7 @@ type Layout = {className: string; regions: {[R in Region]: readonly (typeof play
 
 const layouts = {
   player: {className: 'shell redesigned', regions: playerRegions},
+  cybercore: {className: 'shell redesigned cyber-layout', regions: playerRegions},
 } as const satisfies Record<string, Layout>;
 export type LayoutPreset = keyof typeof layouts;
 
@@ -27,11 +35,11 @@ export const componentAreas = [
   'visualizer','navigation','settings','windowControls',
 ] as const;
 type ComponentArea = typeof componentAreas[number];
-export type ComponentVariants = Record<ComponentArea, Name>;
+export type ComponentVariants = Record<ComponentArea, ComponentVariant>;
 
-export function resolveComponentVariants(theme: Name, overrides?: Partial<ComponentVariants>): ComponentVariants {
+export function resolveComponentVariants(theme: ComponentVariant, overrides?: Partial<ComponentVariants>): ComponentVariants {
   return Object.fromEntries(componentAreas.map(area => {
     const variant = overrides?.[area];
-    return [area, variant && names.includes(variant) ? variant : theme];
+    return [area, isComponentVariant(variant) ? variant : theme];
   })) as ComponentVariants;
 }

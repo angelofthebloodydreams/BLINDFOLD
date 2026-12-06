@@ -19,9 +19,9 @@ function profile(entries = {}) {
   return {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
 }
 
-test('all four registered identities resolve to the original palettes and window effects', () => {
-  assert.deepEqual([...registry.keys()], ['default','aero','terminal','custom']);
-  for (const [id, manifest] of registry) {
+test('all four legacy identities resolve to the original palettes and window effects', () => {
+  for (const id of ['default','aero','terminal','custom']) {
+    const manifest = registry.get(id);
     assert.ok(validManifest(JSON.parse(JSON.stringify(manifest))));
     assert.deepEqual(resolveAtmosphere({activeId:id, custom:{}}).palette, presets[manifest.components.variant]);
     assert.equal(manifest.window.effect, id === 'aero' ? 'acrylic' : 'none');
@@ -104,6 +104,8 @@ test('Aero v2 is loaded from JSON and preserves the existing Aero defaults', () 
     '--token-rim':'242 255 255',
     '--token-chrome':'var(--aero-chrome-gradient)',
     '--token-polish':'var(--aero-polish-gradient)',
+    '--token-gloss':'0.55',
+    '--token-depth':'0.45',
     '--token-display-radius':'12px',
     '--token-frame-radius':'17px',
     '--token-settings-title-size':'22px',
@@ -189,6 +191,18 @@ test('v1 inherits variants from the theme and v2 allows areas to opt in individu
   }
 });
 
+test('cybercore selects a separate grid with stable slot parents and ordering', () => {
+  const player=resolveLayout('player');
+  const cyber=resolveLayout('cybercore');
+  assert.ok(isLayoutPreset('cybercore'));
+  assert.notEqual(cyber.className,player.className);
+  assert.deepEqual(cyber.regions,player.regions);
+  for (const [id,manifest] of registry) {
+    assert.equal(manifest.layout.preset,id==='cybercore'?'cybercore':'player');
+  }
+  assert.strictEqual(resolveLayout('Cybercore'),player);
+});
+
 test('Aero manifest owns the wallpaper and scenery defaults', () => {
   const {tokens,surfaceStyle}=resolveAtmosphere({activeId:'aero',custom:{}});
   assert.equal(surfaceStyle,'aero');
@@ -230,7 +244,8 @@ test('0.1.2 seeds independent ASCII profiles and preserves legacy files and sett
   const migrated=restoreProfile(storage);
   assert.equal(migrated.activeId,'terminal');
   assert.equal(migrated.transitions,true);
-  for (const id of registry.keys()) assert.deepEqual(migrated.byId[id].ascii,{mode:'Terrain',gain:1.4,cell:11});
+  for (const id of ['default','aero','terminal','custom']) assert.deepEqual(migrated.byId[id].ascii,{mode:'Terrain',gain:1.4,cell:11});
+  assert.equal(migrated.byId.cybercore,undefined);
   assert.notStrictEqual(migrated.byId.aero.ascii,migrated.byId.terminal.ascii);
   assert.deepEqual(migrated.byId.aero.aero,{background:'Custom',glass:0,effects:2,accent:'#123456'});
   assert.deepEqual(migrated.byId.custom.palette,{accent:'#112233'});
@@ -248,6 +263,45 @@ test('0.1.2 seeds independent ASCII profiles and preserves legacy files and sett
   assert.equal(restored.byId.aero,undefined);
   assert.deepEqual(restored.byId.custom.ascii,migrated.byId.custom.ascii);
   for (const [key,value] of Object.entries(legacy)) assert.equal(storage.getItem(key),value);
+});
+
+test('CYBERCORE is the fifth atmosphere and defaults to COBALT SPECTRUM', () => {
+  assert.deepEqual([...registry.keys()], ['default','aero','terminal','custom','cybercore']);
+  const active = resolveAtmosphere({activeId:'cybercore',custom:{}});
+  const {manifest, tokens} = active;
+  assert.ok(validManifest(manifest));
+  assert.equal(manifest.schemaVersion,2);
+  assert.equal(manifest.layout.preset,'cybercore');
+  assert.equal(manifest.window.effect,'none');
+  assert.equal(active.surfaceStyle,'cybercore');
+  assert.equal(active.palette.surface,'#080f23');
+  assert.equal(active.palette.ascii,'#91e4ff');
+  assert.ok(Object.values(active.variants).every(variant => variant === 'CYBERCORE'));
+  assert.equal(active.visualizerMode,'COBALT SPECTRUM');
+  assert.equal(active.visualizerCell,8);
+  assert.equal(active.visualizerPalette,'theme');
+  assert.equal(cssTokenValues(tokens)['--token-chrome'],'var(--cyber-chrome)');
+  assert.equal(cssTokenValues(tokens)['--token-depth'],'0.58');
+  for (const patch of [
+    {materials:{...manifest.materials,chrome:'url(https://example.com)'}},
+    {materials:{...manifest.materials,surfaceStyle:'glass'}},
+    {visualizer:{...manifest.visualizer,palette:'custom-css'}},
+  ]) assert.equal(validManifest({...manifest,...patch}),false);
+  assert.equal(validManifest({...lookup('default'),components:{variant:'CYBERCORE'}}),false);
+});
+
+test('CYBERCORE edits survive restore and reset independently of Aero', () => {
+  const storage = profile();
+  const original = updateAtmosphere(restoreProfile(storage),'aero',{ascii:{mode:'Ocean',cell:11}});
+  const edited = updateAtmosphere(original,'cybercore',{ascii:{mode:'Waveform',cell:10},palette:{opacity:87}});
+  saveProfile(storage,{...edited,activeId:'cybercore'});
+  const restored = restoreProfile(storage);
+  assert.equal(restored.activeId,'cybercore');
+  assert.deepEqual(restored.byId.cybercore.ascii,{mode:'Waveform',cell:10});
+  assert.deepEqual(restored.byId.cybercore.palette,{opacity:87});
+  const reset = resetAtmosphere(restored,'cybercore');
+  assert.equal(reset.byId.cybercore,undefined);
+  assert.deepEqual(reset.byId.aero,restored.byId.aero);
 });
 
 test('v2 reads valid fields independently and keeps the v1 backup for invalid versions', () => {
@@ -274,4 +328,89 @@ test('v2 reads valid fields independently and keeps the v1 backup for invalid ve
     saveProfile(storage,migrated,true);
     assert.equal(storage.getItem(profileKey),future);
   }
+});
+
+test('CYBERCORE presets respond to actual bands and waveform envelopes', async () => {
+  const {cyberScene,updateCobaltPeaks,cyberModes} = await vite.ssrLoadModule('/src/cyberScenes.ts');
+  for(const [columns,rows] of [[37,6],[103,14],[144,57]]){
+    const peaks=new Float32Array(64);
+    const frame={spectrum:Array(64).fill(0),wave:Array.from({length:64},()=>[0,0])};
+    const draw=(mode,phase=0)=>{
+      const cells=[];
+      cyberScene(mode,columns,rows,frame,peaks,phase,(x,y,intensity)=>{
+        assert.ok(x>=0&&x<columns&&y>=0&&y<rows&&Number.isFinite(intensity));
+        cells.push([x,y,intensity]);
+      });
+      return cells;
+    };
+    assert.deepEqual(draw(cyberModes[0]),[]);
+    frame.spectrum[4]=.02;
+    const quiet=draw(cyberModes[0]);
+    assert.ok(quiet.length>0);
+    frame.spectrum[4]=.8;
+    const loud=draw(cyberModes[0]);
+    assert.ok(loud.length>quiet.length);
+    updateCobaltPeaks(peaks,frame.spectrum,.04);
+    frame.spectrum[4]=0;
+    assert.ok(draw(cyberModes[0]).length>0);
+    updateCobaltPeaks(peaks,frame.spectrum,1);
+    assert.deepEqual(draw(cyberModes[0]),[]);
+    frame.spectrum[58]=.8;
+    assert.ok(draw(cyberModes[0])[0][0]>loud[0][0]);
+    const baseline=draw(cyberModes[1]);
+    assert.ok(baseline.every(([,row])=>row===Math.round((rows-1)/2)));
+    frame.wave[16]=[-.9,.8];
+    const pulse=draw(cyberModes[1]);
+    assert.ok(pulse.some(([,row])=>row<rows/3));
+    assert.ok(pulse.some(([,row])=>row>2*rows/3));
+    const orbit=draw(cyberModes[2]);
+    assert.notDeepEqual(draw(cyberModes[2],4),orbit);
+    frame.spectrum[58]=0;
+    assert.notDeepEqual(draw(cyberModes[2]),orbit);
+  }
+  const storage=profile();
+  for(const mode of [...cyberModes,'Spectrum']){
+    const state=updateAtmosphere(restoreProfile(storage),'cybercore',{ascii:{mode}});
+    saveProfile(storage,state);
+    assert.equal(restoreProfile(storage).byId.cybercore.ascii.mode,mode);
+  }
+});
+
+test('CYBERCORE Studio is independent, validates changes and round-trips the v0.1.3 profile', () => {
+  const prior={version:2,activeId:'aero',transitions:true,byId:{
+    aero:{transparency:36,aero:{glass:8},ascii:{mode:'Ocean',cell:11}},
+    custom:{palette:{accent:'#4ca3b1'}}, terminal:{ascii:{mode:'Matrix'}},
+  }};
+  const storage=profile({[profileKey]:JSON.stringify(prior)});
+  const original=restoreProfile(storage);
+  assert.equal(original.activeId,'aero');
+  assert.equal(original.byId.cybercore,undefined);
+
+  const first=updateAtmosphere(original,'cybercore',{cybercore:{chrome:0,cobalt:70,effects:false}});
+  const edited=updateAtmosphere(first,'cybercore',{cybercore:{lcd:100,glow:45,titanium:50,cobalt:-7},ascii:{mode:'DIGITAL PULSE'}});
+  const rejected=updateAtmosphere(edited,'aero',{cybercore:{glow:71}});
+  assert.equal(rejected.byId.aero.cybercore,undefined);
+
+  saveProfile(storage,{...edited,activeId:'cybercore'});
+  const restored=restoreProfile(storage);
+  assert.equal(restored.activeId,'cybercore');
+  assert.deepEqual(restored.byId.cybercore.cybercore,{chrome:0,cobalt:70,effects:false,lcd:100,glow:45,titanium:50});
+  assert.equal(restored.byId.cybercore.ascii.mode,'DIGITAL PULSE');
+  const reset=resetAtmosphere(restored,'cybercore');
+  assert.equal(reset.byId.cybercore,undefined);
+  assert.deepEqual(reset.byId.aero,original.byId.aero);
+  assert.deepEqual(reset.byId.terminal,original.byId.terminal);
+  assert.deepEqual(reset.byId.custom,original.byId.custom);
+  assert.equal(reset.transitions,original.transitions);
+});
+
+test('CYBERCORE Studio restores valid fields from a damaged override', () => {
+  const storage=profile({[profileKey]:JSON.stringify({version:2,activeId:'cybercore',byId:{
+    cybercore:{cybercore:{chrome:'50',lcd:101,titanium:0,cobalt:75.5,glow:45,effects:false,style:'anything'}},
+    default:{cybercore:{chrome:80},ascii:{mode:'Spectrum'}},
+  }})});
+  const restored=restoreProfile(storage);
+  assert.deepEqual(restored.byId.cybercore.cybercore,{titanium:0,glow:45,effects:false});
+  assert.equal(restored.byId.default.cybercore,undefined);
+  assert.equal(restored.byId.default.ascii.mode,'Spectrum');
 });

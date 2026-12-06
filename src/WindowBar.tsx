@@ -1,8 +1,8 @@
 import {tr} from './language';
 import {getCurrentWindow} from '@tauri-apps/api/window';
 import {useEffect,useState} from 'react';
-import type {Name} from './themes';
-export function WindowBar({variant}:{variant:Name}){
+import type {ComponentVariant} from './ui/layouts';
+export function WindowBar({variant}:{variant:ComponentVariant}){
  const win=getCurrentWindow(),[max,setMax]=useState(false);
  useEffect(()=>{let live=true;async function read(){const value=await win.isMaximized();if(live)setMax(value)}
  void read();const handle=win.onResized(read);return()=>{live=false;void handle.then(off=>off())}},[]);

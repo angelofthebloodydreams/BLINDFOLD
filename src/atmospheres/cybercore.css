@@ -1,0 +1,259 @@
+:root {
+  --cyber-silver: #d5dde5;
+  --cyber-titanium: #78889c;
+  --cyber-midnight: #080f23;
+  --cyber-ice: #91e4ff;
+  --cyber-chrome: linear-gradient(168deg, #f8fcff 0%, #a1afc5 11%, #eef4fa 21%, #75839b 33%, #303d55 45%, #e5eef9 53%, #acbacb 67%, #536079 83%, #e6eefb 93%, #64728a 100%);
+  --cyber-polish: linear-gradient(108deg, transparent 9%, rgb(255 255 255 / var(--studio-chrome,var(--token-gloss,.64))) 19%, transparent 31% 71%, #acd1ff55 81%, transparent 92%);
+  --cyber-metal: repeating-linear-gradient(0deg, rgb(255 255 255 / calc(var(--studio-titanium,.5)*.047)) 0 1px,
+    rgb(45 57 80 / calc(var(--studio-titanium,.5)*.0314)) 1px 2px, transparent 2px 4px),
+    linear-gradient(176deg, #f1f5fa, var(--cyber-silver) 24%, #a9b5c5 54%, var(--cyber-titanium) 81%, #afbccc);
+  --cyber-cobalt: linear-gradient(180deg, #7099fa 0%, #2f59e0 12%, var(--accent) 45%, #10267e 50%, #111f62 82%, #3471e5 100%);
+  --cyber-lcd: repeating-linear-gradient(180deg, transparent 0 3px, #80ccff07 3px 4px),
+    radial-gradient(ellipse at 42% 0%, #12285d, #091736 57%, var(--cyber-midnight));
+  --cyber-rim: rgb(var(--token-rim, 183 200 224));
+  --cyber-bevel: inset 0 1px 0 #f3f8ffb0, inset 0 -2px 4px #0e1a3e73, 0 1px 3px #020711aa;
+  --cyber-recess: inset 0 2px 8px #010613, inset 0 -1px 0 #4890f67a, 0 1px 0 #c6ddff74;
+}
+
+html[data-surface=cybercore] .shell {
+  --edge: #6a84b0;
+  --panel-fill: #111d37;
+  border: 2px solid var(--cyber-rim);
+  border-radius: var(--token-frame-radius, 19px);
+  padding: 5px;
+  gap: 5px;
+  background: var(--token-polish, none), var(--token-chrome, none);
+  box-shadow: inset 0 0 0 2px #354158, inset 0 0 7px 3px #f4faff, 0 3px 12px #020713;
+}
+
+html[data-surface=cybercore] .redesigned > :is(header, .dock) {
+  border: 1px solid #53627a;
+  border-radius: calc(var(--token-frame-radius, 19px) - 7px);
+  background: linear-gradient(117deg, transparent 6%, #f6faff9c 18%, transparent 28% 72%, #d7e8ff63 83%, transparent 94%),
+    var(--cyber-metal);
+  color: #0c1932;
+  box-shadow: var(--cyber-bevel);
+}
+
+html[data-surface=cybercore] .redesigned > header {
+  padding: 9px clamp(8px, 1.4vw, 18px);
+}
+
+html[data-surface=cybercore] .brand small {
+  color: #222f46;
+  font-weight: 600;
+}
+
+html[data-surface=cybercore] .workspace {
+  background: color-mix(in srgb, var(--surface) var(--opacity), transparent);
+  border: 1px solid #304464;
+  border-radius: var(--token-display-radius, 11px);
+  padding: 4px;
+  box-shadow: inset 0 0 0 1px #8aa4ce, 0 1px 0 #f3f9ff;
+}
+
+html[data-surface=cybercore] .divider {
+  border: 2px solid transparent;
+  background: linear-gradient(90deg, #17243b, #b8c5db 36%, #64738a 61%, #151f37) padding-box;
+}
+
+html[data-surface=cybercore] .divider:is(:hover, :focus-visible) {
+  background: var(--cyber-ice) padding-box;
+}
+
+html[data-theme=CYBERCORE] :is(button, select, .library-toolbar input) {
+  border: 1px solid #70829e;
+  border-radius: 6px;
+}
+
+html[data-theme=CYBERCORE] button {
+  background: var(--cyber-metal);
+  color: #121e32;
+  box-shadow: var(--cyber-bevel);
+}
+
+html[data-theme=CYBERCORE] :is(select, .library-toolbar input, .playlist-dialog input) {
+  background: var(--cyber-lcd);
+  color: var(--ink);
+  box-shadow: var(--cyber-recess);
+}
+
+html[data-theme=CYBERCORE] .library-toolbar input::placeholder {
+  color: #b7c8e3;
+  opacity: 1;
+}
+
+html[data-theme=CYBERCORE] :is(button[aria-pressed=true], button[aria-current], button:hover:not(:disabled)) {
+  background: var(--cyber-cobalt);
+  color: #f0f7ff;
+  border-color: #73adff;
+}
+
+html[data-theme=CYBERCORE] :focus-visible {
+  outline: 2px solid var(--cyber-ice);
+  outline-offset: 2px;
+}
+
+[data-variant=CYBERCORE]:is(.library-nav, .library-content, .visualizer, .theme-dialog),
+html[data-theme=CYBERCORE] :is(.playlist-dialog, .mode-picker) {
+  border: 1px solid #6c85ac;
+  border-radius: var(--token-display-radius, 11px);
+  background: var(--cyber-lcd);
+  color: var(--ink);
+  box-shadow: var(--cyber-recess);
+}
+
+[data-variant=CYBERCORE].library-nav {
+  gap: 4px;
+  padding: 11px 8px;
+  scrollbar-color: #8297b9 #101b32;
+}
+
+[data-variant=CYBERCORE].library-nav > button {
+  background: linear-gradient(180deg, #23375a, #101c34);
+  color: #e2edfb;
+  border-color: #415678;
+  box-shadow: inset 0 1px 0 #a9c5ef32;
+}
+
+@media (max-width: 1000px) {
+  [data-variant=CYBERCORE].library-nav > button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}
+
+[data-variant=CYBERCORE].library-content {
+  padding: 14px clamp(10px, 1.6vw, 24px);
+  scrollbar-color: #8297b9 #101b32;
+}
+
+[data-variant=CYBERCORE].library-content .library-heading {
+  margin-top: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #6c8cb366;
+}
+
+[data-variant=CYBERCORE].library-content :is(.track-list button, .album-card) {
+  background: linear-gradient(180deg, #172a4a, #111e37);
+  color: var(--ink);
+  border: 1px solid #344d72;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 #8eafda22;
+}
+
+[data-variant=CYBERCORE].library-content :is(.track-list button, .album-card):is([aria-current], :hover:not(:disabled)) {
+  background: var(--cyber-cobalt);
+  border-color: #72acff;
+  color: #f0f7ff;
+}
+
+[data-variant=CYBERCORE].cover {
+  border: 1px solid var(--cyber-rim);
+  border-radius: 6px;
+  color: var(--cyber-ice);
+  background: radial-gradient(circle, #071632 0 13%, #63789c 14% 15%, transparent 16%),
+    conic-gradient(from 25deg, #385073, #dce5f6, #7084a2, #253b5f, #abc6e9, #385073);
+  box-shadow: var(--cyber-recess);
+}
+
+[data-variant=CYBERCORE].visualizer {
+  color: var(--cyber-ice);
+  padding: 9px;
+  gap: 7px;
+}
+
+[data-variant=CYBERCORE].visualizer .mode-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-variant=CYBERCORE].visualizer canvas {
+  border-radius: calc(var(--token-display-radius, 11px) - 4px);
+  outline: 1px solid #4f76b1;
+  background: linear-gradient(126deg, #437cec28, transparent 41%),
+    repeating-linear-gradient(90deg, transparent 0 23px, #6ea2ff11 23px 24px),
+    repeating-linear-gradient(0deg, transparent 0 23px, #6ea2ff11 23px 24px), #071331;
+  box-shadow: inset 0 0 16px 3px #02071d, inset 0 1px 10px #215bc36e;
+}
+
+[data-variant=CYBERCORE].deck .timeline {
+  margin-top: 5px;
+  padding: 3px 7px;
+  border: 1px solid #4e6e9c;
+  border-radius: 5px;
+  background: var(--cyber-lcd);
+  color: var(--cyber-ice);
+  box-shadow: var(--cyber-recess);
+}
+
+[data-variant=CYBERCORE].deck .play {
+  border-radius: 50%;
+  background: var(--cyber-cobalt);
+  color: #e7f8ff;
+  border-color: #d6e5fd;
+  box-shadow: inset 0 1px 1px #edfaff, 0 0 0 2px #455773, 0 2px 6px rgb(3 10 30 / var(--token-depth, .58));
+}
+
+html[data-theme=CYBERCORE] input[type=range] {
+  accent-color: #3572e9;
+}
+
+html[data-theme=CYBERCORE] .dock input[type=range] {
+  appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+
+html[data-theme=CYBERCORE] .dock input[type=range]::-webkit-slider-runnable-track {
+  height: 7px;
+  border: 1px solid #536a98;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #72ccff 0, #4488ef var(--fill, 0%), #121e3a var(--fill, 0%));
+  box-shadow: inset 0 1px 2px #03092366, 0 1px 0 #f4f8ff66;
+}
+
+html[data-theme=CYBERCORE] .dock input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 13px;
+  margin-top: -4px;
+  border: 1px solid #8cc4ff;
+  border-radius: 3px;
+  background: linear-gradient(#f7fbff, #b6d5f9 52%, #608abc);
+}
+
+html[data-theme=CYBERCORE] .audio-output small {
+  color: #101a2d;
+}
+
+[data-variant=CYBERCORE].window-controls button {
+  background: var(--cyber-metal) !important;
+  color: #141f31;
+  border-color: #7285a1;
+  box-shadow: var(--cyber-bevel);
+}
+
+[data-variant=CYBERCORE].window-controls button:hover {
+  background: var(--cyber-cobalt) !important;
+  color: #f0f7ff;
+}
+
+@media (max-width: 650px) {
+  html[data-surface=cybercore] .shell {
+    padding: 3px;
+    gap: 3px;
+  }
+
+  [data-variant=CYBERCORE].library-nav {
+    padding: 6px 4px;
+  }
+
+  [data-variant=CYBERCORE].library-nav > button {
+    padding-inline: 5px;
+    overflow-wrap: anywhere;
+  }
+}

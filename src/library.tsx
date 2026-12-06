@@ -6,7 +6,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {listen} from '@tauri-apps/api/event';
 import {invoke} from '@tauri-apps/api/core';
 import type {ComponentVariants} from './ui/layouts';
-import type {Name} from './themes';
+import type {ComponentVariant} from './ui/layouts';
 
 type Album = {title: string; artist: string; cover: number | null; count: number};
 export type LibraryTrack = Omit<Album, 'count'> & {
@@ -28,7 +28,7 @@ type ScanEvent =
   | {state: 'cancelled'}
   | {state: 'failed'; error: string};
 
-export function Cover({id,variant}: {id: number | null; variant:Name}) {
+export function Cover({id,variant}: {id: number | null; variant:ComponentVariant}) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     setUrl('');
@@ -90,9 +90,33 @@ function ScanStatus({state, cancelling, minimized, onCancel}: {
   </div>;
 }
 
-export function Library({onPlay, busy, current, minimized, toolbarHost, variants, onOpenSettings}: {
+function QueuePanel({revision, count, current, busy, open, onPlay}: {
+  revision:number; count:number; current:number|null; busy:boolean; open:()=>void;
+  onPlay:(track:LibraryTrack, view:PlaybackView)=>void;
+}) {
+  const [rows,setRows]=useState<LibraryTrack[]>([]);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    let active=true;
+    invoke<LibraryTrack[]>('list_tracks',{list:1,query:'',offset:0}).then(result=>{
+      if(active){setRows(result.slice(0,pageSize));setError('')}
+    }).catch(e=>{if(active){setRows([]);setError(String(e))}});
+    return ()=>{active=false};
+  },[revision]);
+  return <section className="queue-monitor" aria-label={tr('Очередь')}>
+    <button className="queue-heading" onClick={open}>{tr('Очередь')} · {count}<span aria-hidden="true"> ↗</span></button>
+    {error && <p role="alert">{errorText(error)}</p>}
+    {count===0 && !error && <p>{tr('Список пока пуст.')}</p>}
+    <ol>{rows.map((track,index)=><li key={track.id}><button disabled={busy} title={track.title} aria-current={current===track.id || undefined}
+      onClick={()=>onPlay(track,{list:1,query:'',sort:'title',album:null})}>
+      <span>{String(index+1).padStart(2,'0')}</span><strong>{track.title}</strong><time>{formatTime(track.duration)}</time>
+    </button></li>)}</ol>
+  </section>;
+}
+
+export function Library({onPlay, busy, current, minimized, toolbarHost, variants, onOpenSettings, queuePanel}: {
   onPlay: (track: LibraryTrack, view:PlaybackView) => void; busy: boolean; current: number | null; minimized: boolean;
-  toolbarHost: HTMLDivElement|null; variants: ComponentVariants; onOpenSettings:()=>void;
+  toolbarHost: HTMLDivElement|null; variants: ComponentVariants; onOpenSettings:()=>void; queuePanel:boolean;
 }) {
   const [mode, setMode] = useState<'albums' | 'tracks'>('albums');
   const [lists,setLists]=useState<List[]>([]);
@@ -213,12 +237,13 @@ export function Library({onPlay, busy, current, minimized, toolbarHost, variants
   }
 
   const empty = result && !result.albums.length && !result.tracks.length;
+  function openList(id:number) {setList(id);setAlbum(null);setPage(0);setEditing(false);setQuery('')}
   useEffect(()=>{const sync=()=>setRevision(v=>v+1);window.addEventListener('lists-changed',sync);return()=>window.removeEventListener('lists-changed',sync)},[]);
   return <div className="library-layout">
     <nav className="library-nav" aria-label={tr("Медиатека")} data-variant={variants.navigation}>
       <button aria-pressed={list===null && mode === 'albums'} onClick={() => navigate('albums')}><NavIcon name="albums"/>{tr("Альбомы")}</button>
       <button aria-pressed={list===null && mode === 'tracks'} onClick={() => navigate('tracks')}><NavIcon name="tracks"/>{tr("Треки")}</button>
-      {lists.map(item=><button key={item.id} aria-pressed={list===item.id} onClick={()=>{setList(item.id);setAlbum(null);setPage(0);setEditing(false);setQuery('')}}><NavIcon name={item.id===1?"queue":item.id===2?"heart":"list"}/>{item.id<=2?tr(item.name):item.name} · {item.count}</button>)}
+      {lists.map(item=><button key={item.id} title={queuePanel?(item.id<=2?tr(item.name):item.name):undefined} aria-pressed={list===item.id} onClick={()=>openList(item.id)}><NavIcon name={item.id===1?"queue":item.id===2?"heart":"list"}/>{item.id<=2?tr(item.name):item.name} · {item.count}</button>)}
       <button onClick={()=>{setDraft('');setCreating(!creating)}}><NavIcon name="add"/>{tr("Плейлисты")}</button>
       {creating && <dialog className="theme-dialog playlist-dialog" ref={node=>{playlistDialog.current=node;if(node&&!node.open)node.showModal()}} aria-labelledby="playlist-heading" onClose={()=>setCreating(false)}>
         <form noValidate onSubmit={async e=>{e.preventDefault();const name=draft.trim();if(name && await edit({create:name}))playlistDialog.current?.close()}}>
@@ -280,5 +305,7 @@ export function Library({onPlay, busy, current, minimized, toolbarHost, variants
       </ul>}
       <div ref={sentinel} aria-hidden="true"/>
     </section>
+    {queuePanel && list!==1 && <QueuePanel revision={revision} count={lists.find(item=>item.id===1)?.count??0}
+      current={current} busy={busy} onPlay={onPlay} open={()=>openList(1)}/>}
   </div>;
 }

@@ -2,7 +2,7 @@
 
 [Русский](#русский)
 
-Blindfold currently plays local FLAC, MP3 and WAV. The library, audio output, per-atmosphere settings and reactive ASCII scenes are already available. The current release is [v0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.3). It lays the groundwork for atmospheres, with manifests, a migrated Aero theme and independent appearance and ASCII settings. [Release notes](v0.1.3.md)
+Blindfold currently plays local FLAC, MP3 and WAV. The library, audio output, per-atmosphere settings and reactive ASCII scenes are already available. The current release is [v0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.4). It adds CYBERCORE with its own layout, materials, Studio controls and three music-reactive ASCII scenes. [Release notes](v0.1.4.md#english)
 
 | Planned direction | Scope |
 | --- | --- |
@@ -20,7 +20,7 @@ Compatibility work includes old WebView2 runtimes, taskbar icon refresh for pinn
 
 [English](#blindfold-roadmap)
 
-Blindfold уже воспроизводит локальные FLAC, MP3 и WAV. Работают медиатека, настройки вывода и оформления, а также ASCII-сцены с реакцией на музыку. В текущей версии [v0.1.3](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.3) появилась основа атмосфер с манифестами, перенесённой Aero и отдельными настройками оформления и ASCII. [Список изменений](v0.1.3.md#русский)
+Blindfold уже воспроизводит локальные FLAC, MP3 и WAV. Работают медиатека, настройки вывода и оформления, а также ASCII-сцены с реакцией на музыку. В текущей версии [v0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.4) появилась CYBERCORE со своей компоновкой, материалами, Studio и тремя ASCII-сценами с реакцией на музыку. [Список изменений](v0.1.4.md#русский)
 
 | Направление в планах | Что входит |
 | --- | --- |
