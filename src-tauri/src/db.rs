@@ -10,41 +10,12 @@ pub fn connect(path: &Path) -> Result<Connection, String> {
     db.busy_timeout(Duration::from_secs(5)).map_err(error)?;
     db.pragma_update(None, "foreign_keys", true)
         .map_err(error)?;
+    crate::catalog::register_functions(&db).map_err(error)?;
     Ok(db)
 }
 
 pub fn initialize(path: &Path) -> Result<(), String> {
-    connect(path)?.execute_batch("
-        PRAGMA journal_mode=WAL;
-        BEGIN;
-        CREATE TABLE IF NOT EXISTS roots (path TEXT PRIMARY KEY);
-        CREATE TABLE IF NOT EXISTS covers (id INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB UNIQUE NOT NULL);
-        CREATE TABLE IF NOT EXISTS tracks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE NOT NULL,
-            title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL, album_artist TEXT NOT NULL,
-            genre TEXT NOT NULL, year INTEGER, disc INTEGER, number INTEGER,
-            duration REAL NOT NULL, cover INTEGER REFERENCES covers(id), search TEXT NOT NULL,
-            modified TEXT NOT NULL, bytes INTEGER NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS membership (
-            root TEXT NOT NULL REFERENCES roots(path), track INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
-            PRIMARY KEY (root, track)
-        );
-        CREATE INDEX IF NOT EXISTS track_membership ON membership (track);
-        CREATE INDEX IF NOT EXISTS album_tracks ON tracks (album, album_artist);
-        CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL);
-        INSERT OR IGNORE INTO lists VALUES(1,'Очередь'),(2,'Избранное');
-        CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY AUTOINCREMENT,list INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,track INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, UNIQUE(list,track));
-        CREATE TABLE IF NOT EXISTS last_track(slot INTEGER PRIMARY KEY CHECK(slot=1),path TEXT NOT NULL,track INTEGER REFERENCES tracks(id) ON DELETE SET NULL);
-        CREATE TABLE IF NOT EXISTS removed_queue_position(slot INTEGER PRIMARY KEY CHECK(slot=1),track INTEGER NOT NULL,position INTEGER NOT NULL);
-        CREATE TRIGGER IF NOT EXISTS remember_removed_queue_position BEFORE DELETE ON entries
-        WHEN OLD.list=1 AND OLD.track=(SELECT track FROM last_track WHERE slot=1)
-        BEGIN INSERT OR REPLACE INTO removed_queue_position VALUES(1,OLD.track,OLD.id); END;
-        CREATE TRIGGER IF NOT EXISTS reset_queue_position AFTER INSERT ON last_track
-        BEGIN DELETE FROM removed_queue_position; END;
-        PRAGMA user_version=3;
-        COMMIT;
-    ").map_err(error)
+    crate::migration::initialize(path)
 }
 
 pub fn error(e: rusqlite::Error) -> String {
@@ -72,6 +43,7 @@ pub enum Sort {
     Album,
     Genre,
     Year,
+    Recent,
 }
 
 #[derive(Serialize)]
@@ -141,10 +113,11 @@ pub fn known_track(
     path: &str,
     modified: &str,
     bytes: i64,
+    key: Option<&str>,
 ) -> rusqlite::Result<Option<i64>> {
     db.query_row(
-        "SELECT id FROM tracks WHERE path=?1 AND modified=?2 AND bytes=?3",
-        params![path, modified, bytes],
+        "SELECT id FROM tracks WHERE path=?1 AND modified=?2 AND bytes=?3 AND file_key IS ?4 AND audio_hash IS NOT NULL",
+        params![path, modified, bytes,key],
         |r| r.get(0),
     )
     .optional()
@@ -165,11 +138,12 @@ pub fn read_track(r: &rusqlite::Row<'_>) -> rusqlite::Result<TrackRow> {
 
 pub fn track_order(sort: Sort, in_album: bool) -> &'static str {
     match sort {
-        Sort::Title if in_album => "disc, number, title COLLATE NOCASE",
+        Sort::Title if in_album => "disc IS NULL, disc, number IS NULL, number, title COLLATE NOCASE",
         Sort::Title => "title COLLATE NOCASE",
         Sort::Artist => "artist COLLATE NOCASE, title COLLATE NOCASE",
         Sort::Album => "album COLLATE NOCASE, album_artist COLLATE NOCASE, disc, number",
         Sort::Genre => "genre COLLATE NOCASE, title COLLATE NOCASE",
+        Sort::Recent => "added_at DESC",
         Sort::Year => "year DESC, album COLLATE NOCASE, disc, number",
     }
 }

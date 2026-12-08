@@ -4,12 +4,19 @@ mod appearance;
 mod audio;
 mod collections;
 mod db;
+mod migration;
+mod file_identity;
+mod catalog;
 mod exclusive;
 mod ipc;
 mod library;
+mod listening;
+mod folders;
 mod media;
 mod metadata;
 mod output;
+mod search;
+mod playlists;
 mod updates;
 use tauri::{Emitter, Manager};
 fn main() -> Result<(), tauri::Error> {
@@ -17,6 +24,7 @@ fn main() -> Result<(), tauri::Error> {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
         .manage(ipc::Engine::default())
+        .manage(listening::Listening::default())
         .manage(analysis::Analyzer::default())
         .setup(|app| {
             let controls = app
@@ -62,6 +70,10 @@ fn main() -> Result<(), tauri::Error> {
             collections::lists,
             collections::list_tracks,
             collections::edit_list,
+            playlists::playlist_batch,
+            playlists::playlist_reorder,
+            playlists::playlist_import,
+            playlists::playlist_export,
             ipc::adjacent_track,
             ipc::visual_frame,
             ipc::export_theme,
@@ -69,6 +81,13 @@ fn main() -> Result<(), tauri::Error> {
             ipc::scan_library,
             ipc::cancel_library_scan,
             ipc::library_albums,
+            catalog::catalog_tracks,
+            search::search_tracks,
+            catalog::catalog_groups,
+            folders::folder_page,
+            listening::listening_page,
+            listening::listening_enabled,
+            listening::listening_remove,
             ipc::library_tracks,
             ipc::library_cover,
             ipc::play_library_track

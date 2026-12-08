@@ -24,9 +24,9 @@ export function useTransport(){
   const saved=useRef(settings);
   const visited=useRef<number[]>([]);
 
-  function persist(){
+  const persist=useCallback(()=>{
     try{localStorage.setItem('blindfold.transport',JSON.stringify(saved.current))}catch(e){setError(String(e))}
-  }
+  },[]);
   const accept=useCallback((next:Frame)=>{
     setFrame(previous=>({...next,minimized:next.minimized ?? previous.minimized}));
     if(!next.ended)handledEnd.current=false;
@@ -89,6 +89,7 @@ export function useTransport(){
     }
     async function start(){
       try{
+        await invoke('listening_enabled',{enabled:localStorage.getItem('blindfold.history')!=='off'}).catch(()=>{});
         const {volume,position}=saved.current;
         const output=localStorage.getItem('blindfold.output')??'';
         let next:Frame;
@@ -118,7 +119,7 @@ export function useTransport(){
     if(change.shuffle!==undefined && change.shuffle!==saved.current.shuffle){visited.current=[];saved.current={...saved.current,sequence:[],cursor:-1}}
     saved.current={...saved.current,...change};setSettings(saved.current);persist();
   }
-  function manual(job:()=>Promise<Frame|null>){return act(async()=>{const next=await job();if(next){visited.current=[];saved.current={...saved.current,sequence:next.library_id?[next.library_id]:[],cursor:next.library_id?0:-1};persist()}return next})}
+  const manual=useCallback((job:()=>Promise<Frame|null>)=>act(async()=>{const next=await job();if(next){visited.current=[];saved.current={...saved.current,sequence:next.library_id?[next.library_id]:[],cursor:next.library_id?0:-1};persist()}return next}),[act,persist]);
   async function installUpdate(version:string){
     if(pending.current)throw new Error('Дождитесь завершения операции плеера.');
     pending.current=true;revision.current++;setBusy(true);

@@ -1,4 +1,5 @@
 use crate::audio::{Action, AudioEngine, RodioEngine, Snapshot};
+use crate::listening::{self,Boundary,Listening};
 use std::sync::Mutex;
 use tauri::State;
 
@@ -10,6 +11,8 @@ fn locked(state: &Engine) -> Result<std::sync::MutexGuard<'_, RodioEngine>, Stri
 }
 #[tauri::command]
 pub async fn open_file(
+    app:AppHandle,
+    history:State<'_,Listening>,
     library: State<'_, Library>,
     state: State<'_, Engine>,
 ) -> Result<Option<Snapshot>, String> {
@@ -20,16 +23,49 @@ pub async fn open_file(
     let Some(file) = selected else {
         return Ok(None);
     };
+    use rusqlite::OptionalExtension;
+    let db=db::connect(&library.path)?;
+    let canonical=file.path().canonicalize().unwrap_or_else(|_|file.path().to_owned());
+    let indexed:Option<(i64,String,String,Option<i64>,String)>=db.query_row(
+        "SELECT id,title,artist,cover,path FROM tracks WHERE path IN (?1,?2) ORDER BY path=?1 DESC LIMIT 1",
+        rusqlite::params![canonical.to_string_lossy(),file.path().to_string_lossy()],
+        |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)),
+    ).optional().map_err(db::error)?;
     let mut engine = locked(&state)?;
-    engine.open(file.path().to_owned())?;
-    remember(&db::connect(&library.path)?, file.path(), None)?;
-    Ok(Some(engine.snapshot()))
+    let before=history.observe(&engine.snapshot(),Boundary::Sample);
+    let opened=engine.open(file.path().to_owned());
+    listening::save(library.path.clone(),app,before);
+    opened?;
+    if let Some((id,title,artist,cover,path))=indexed {
+        engine.library_id=Some(id);
+        engine.title=Some(title);
+        engine.artist=artist;
+        engine.cover=cover;
+        remember(&db,std::path::Path::new(&path),Some(id))?;
+    } else {
+        remember(&db,file.path(),None)?;
+    }
+    let frame=engine.snapshot();
+    history.observe(&frame,Boundary::Restart);
+    Ok(Some(frame))
 }
 #[tauri::command]
-pub async fn control(state: State<'_, Engine>, action: Action) -> Result<Snapshot, String> {
+pub async fn control(app:AppHandle, library:State<'_,Library>, history:State<'_,Listening>,state: State<'_, Engine>, action: Action) -> Result<Snapshot, String> {
     let mut engine = locked(&state)?;
-    engine.control(action)?;
-    Ok(engine.snapshot())
+    let boundary=match action {
+        Action::Seek(_)=>Boundary::Seek,
+        Action::Stop=>Boundary::Restart,
+        Action::Play if engine.starts_new_listen()=>Boundary::Restart,
+        _=>Boundary::Sample,
+    };
+    let before=history.observe(&engine.snapshot(),Boundary::Sample);
+    let result=engine.control(action);
+    let frame=engine.snapshot();
+    let after=result.as_ref().ok().and_then(|_|history.observe(&frame,boundary));
+    drop(engine);
+    for ticket in [before,after] {listening::save(library.path.clone(),app.clone(),ticket);}
+    result?;
+    Ok(frame)
 }
 #[derive(serde::Serialize)]
 pub struct WindowSnapshot {
@@ -41,15 +77,19 @@ pub struct WindowSnapshot {
 #[tauri::command]
 pub async fn snapshot(
     window: tauri::Window,
+    app:AppHandle,
+    library:State<'_,Library>,
+    history:State<'_,Listening>,
     state: State<'_, Engine>,
 ) -> Result<WindowSnapshot, String> {
     let minimized = window.is_minimized().map_err(|e| e.to_string())?;
     let mut engine = locked(&state)?;
     engine.check_output();
-    Ok(WindowSnapshot {
-        audio: engine.snapshot(),
-        minimized,
-    })
+    let audio=engine.snapshot();
+    let ticket=history.observe(&audio,Boundary::Sample);
+    drop(engine);
+    listening::save(library.path.clone(),app,ticket);
+    Ok(WindowSnapshot{audio,minimized})
 }
 
 use crate::{db, library::Library};
@@ -112,6 +152,8 @@ pub async fn library_cover(
 
 #[tauri::command]
 pub async fn play_library_track(
+    app:AppHandle,
+    history:State<'_,Listening>,
     library: State<'_, Library>,
     state: State<'_, Engine>,
     id: i64,
@@ -126,13 +168,18 @@ pub async fn play_library_track(
         )
         .map_err(db::error)?;
     let mut engine = locked(&state)?;
-    engine.open(path.clone())?;
+    let before=history.observe(&engine.snapshot(),Boundary::Sample);
+    let opened=engine.open(path.clone());
+    listening::save(library.path.clone(),app,before);
+    opened?;
     remember(&db, &path, Some(id))?;
     engine.library_id = Some(id);
     engine.title = Some(tags.title);
     engine.artist = tags.artist;
     engine.cover = tags.cover;
-    Ok(engine.snapshot())
+    let frame=engine.snapshot();
+    history.observe(&frame,Boundary::Restart);
+    Ok(frame)
 }
 
 #[tauri::command]
@@ -179,16 +226,10 @@ pub async fn adjacent_track(
     visited: Vec<i64>,
     view: Option<crate::collections::PlaybackView>,
 ) -> Result<Option<i64>, String> {
-    crate::collections::from_view(
-        &db::connect(&library.path)?,
-        view,
-        current,
-        back,
-        shuffle,
-        wrap,
-        &visited,
-    )
-    .map_err(db::error)
+    let path = library.path.clone();
+    tauri::async_runtime::spawn_blocking(move ||
+        crate::collections::from_view(&db::connect(&path)?, view,current,back,shuffle,wrap,&visited).map_err(db::error)
+    ).await.map_err(|e|e.to_string())?
 }
 
 fn remember(
@@ -228,7 +269,8 @@ pub async fn restore_player(
     engine.control(Action::Volume(volume))?;
     if let Some((path, id)) = saved {
         if matches!(std::fs::metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
-            db.execute("DELETE FROM last_track WHERE slot=1 AND path=?", [&path])
+            // A scan may still reconnect this catalog ID to a moved file.
+            db.execute("DELETE FROM last_track WHERE slot=1 AND path=? AND track IS NULL", [&path])
                 .map_err(db::error)?;
             return Ok(engine.snapshot());
         }

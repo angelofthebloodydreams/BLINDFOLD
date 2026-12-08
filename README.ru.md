@@ -10,7 +10,7 @@ Blindfold — бесплатный музыкальный плеер для Wind
 
 [![Скачать для Windows x64](docs/identity/download-ru.svg)](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/latest)
 
-[Прямая загрузка 0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.4/Blindfold_0.1.4_x64-setup.exe)
+[Прямая загрузка 0.1.5](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.5/Blindfold_0.1.5_x64-setup.exe)
 
 ## В плеере
 
@@ -63,6 +63,16 @@ GIF показывают реакцию сцен на тестовый сигн�
 
 [Полное описание v0.1.4](docs/v0.1.4.md#русский) · [История изменений](docs/CHANGELOG.md)
 
+## Library Evolution · v0.1.5
+
+В обновлении появились исполнители, жанры, папки, история прослушивания и недавно добавленные треки. Поиск работает по тегам и именам файлов. Можно комбинировать фильтры, менять порядок плейлистов и импортировать проиндексированные локальные треки из M3U/M3U8.
+
+| Исполнители в AERO | Расширенный поиск в CYBERCORE |
+|:---:|:---:|
+| ![Исполнители в AERO](docs/library-evolution/aero-artists.webp) | ![Расширенный поиск в CYBERCORE](docs/library-evolution/cybercore-search.webp) |
+
+[Что нового в v0.1.5](docs/v0.1.5.md#русский) · [Как устроена медиатека](docs/LIBRARY.md)
+
 ## Будущее Blindfold
 
 Запланированные направления развития.
@@ -82,9 +92,9 @@ GIF показывают реакцию сцен на тестовый сигн�
 ## Требования и участие
 
 - Windows x64, WebView2 Runtime и устройство аудиовывода. Проверено на Windows 11 x64. Минимальные требования к CPU, памяти и GPU пока не измерены.
-- У установщика 0.1.4 нет подписи издателя Windows. SHA-256 указан [в описании релиза](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.4). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
+- У установщика 0.1.5 нет подписи издателя Windows. Файл SHA256SUMS.txt приложен [к релизу](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/tag/v0.1.5). Подпись обновления Tauri и Windows Authenticode решают разные задачи.
 - Точный gapless пока не подтверждён. Импорт CUE и ReplayGain пока не реализованы. Оставшиеся проверки совместимости перечислены [в дорожной карте](docs/ROADMAP.md#русский).
 
 [Сообщить об ошибке или предложить идею](https://github.com/angelofthebloodydreams/BLINDFOLD/issues/new/choose) · [Участие в разработке](docs/CONTRIBUTING.md) · [Руководство](docs/guide.md)
 
-Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.4](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.4/Blindfold-0.1.4-notices.zip).
+Оригинальный код и документация распространяются по [MIT](LICENSE). Зависимости сохраняют свои лицензии. [Уведомления о сторонних компонентах 0.1.5](https://github.com/angelofthebloodydreams/BLINDFOLD/releases/download/v0.1.5/Blindfold-0.1.5-notices.zip).

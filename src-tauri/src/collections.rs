@@ -2,7 +2,7 @@ use crate::{
     db::{self, TrackRow},
     library::Library,
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -11,17 +11,19 @@ pub struct List {
     id: i64,
     name: String,
     count: i64,
+    duration: f64,
 }
 #[tauri::command]
 pub async fn lists(library: State<'_, Library>) -> Result<Vec<List>, String> {
     let db = db::connect(&library.path)?;
-    let mut stmt=db.prepare("SELECT lists.id,name,COUNT(entries.id) FROM lists LEFT JOIN entries ON list=lists.id GROUP BY lists.id ORDER BY lists.id").map_err(db::error)?;
+    let mut stmt=db.prepare("SELECT lists.id,name,COUNT(entries.id),coalesce(sum(tracks.duration),0.0) FROM lists LEFT JOIN entries ON list=lists.id LEFT JOIN tracks ON tracks.id=entries.track GROUP BY lists.id ORDER BY lists.id").map_err(db::error)?;
     let rows = stmt
         .query_map([], |r| {
             Ok(List {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 count: r.get(2)?,
+                duration: r.get(3)?,
             })
         })
         .map_err(db::error)?;
@@ -47,6 +49,8 @@ pub async fn list_tracks(
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Edit {
+    AddSearch(i64, crate::search::Search),
+    AddCollection(i64, crate::catalog::CatalogScope),
     Create(String),
     Rename(i64, String),
     Delete(i64),
@@ -57,11 +61,18 @@ pub enum Edit {
 }
 #[tauri::command]
 pub async fn edit_list(library: State<'_, Library>, edit: Edit) -> Result<(), String> {
-    let db = db::connect(&library.path)?;
-    apply(&db, edit)
+    let path=library.path.clone();
+    tauri::async_runtime::spawn_blocking(move || apply(&db::connect(&path)?,edit)).await.map_err(|e| e.to_string())?
 }
 pub fn apply(db: &Connection, edit: Edit) -> Result<(), String> {
     match edit {
+        Edit::AddSearch(list, spec)=>spec.add_to(db,list),
+        Edit::AddCollection(list,scope)=>{
+            let (filter,mut values)=scope.predicate("");
+            let order=db::track_order(db::Sort::Title,scope.album.is_some());
+            values.insert(0,Value::Integer(list));
+            db.execute(&format!("INSERT OR IGNORE INTO entries(list,track) SELECT ?,id FROM tracks WHERE {filter} ORDER BY {order},id"),params_from_iter(values))
+        },
         Edit::Create(name) if !name.trim().is_empty()=>db.execute("INSERT INTO lists(name) VALUES(?)",[name.trim()]),
         Edit::Rename(id,name) if id>2 && !name.trim().is_empty()=>db.execute("UPDATE lists SET name=? WHERE id=?",params![name.trim(),id]),
         Edit::Delete(id) if id>2=>db.execute("DELETE FROM lists WHERE id=?",[id]),
@@ -87,6 +98,8 @@ pub fn adjacent(
 
 #[derive(Deserialize)]
 pub struct PlaybackView {
+    pub(crate) search: Option<crate::search::Search>,
+    pub(crate) scope: Option<crate::catalog::CatalogScope>,
     pub(crate) query: String,
     pub(crate) album: Option<(String, String)>,
     pub(crate) sort: db::Sort,
@@ -124,18 +137,24 @@ pub fn from_view(
         None
     };
     let view = view.unwrap_or(PlaybackView {
+        search: None,
+        scope: None,
         query: String::new(),
         sort: db::Sort::Title,
         album: fallback_album,
         list: None,
     });
     let query = view.query.trim().to_lowercase();
-    if let Some(list) = view.list {
+    if let Some(spec)=view.search {
+        let (filter, values)=spec.predicate();
+        db.execute(&format!("INSERT INTO playback_view(track) SELECT id FROM tracks WHERE {filter} ORDER BY {}",spec.ordering()),params_from_iter(values))?;
+    } else if let Some(list) = view.list {
         db.execute("INSERT INTO playback_view(id,track) SELECT entries.id,track FROM entries JOIN tracks ON tracks.id=track WHERE list=? AND instr(search,?)>0 ORDER BY entries.id",params![list,query])?;
     } else {
-        let order = db::track_order(view.sort, view.album.is_some());
-        let (album, artist) = view.album.unzip();
-        db.execute(&format!("INSERT INTO playback_view(track) SELECT id FROM tracks WHERE instr(search,?1)>0 AND (?2 IS NULL OR (album=?2 AND album_artist=?3)) ORDER BY {order},id"),params![query,album,artist])?;
+        let scope=view.scope.unwrap_or(crate::catalog::CatalogScope{album:view.album,..Default::default()});
+        let order=db::track_order(view.sort,scope.album.is_some());
+        let (filter,values)=scope.predicate(&query);
+        db.execute(&format!("INSERT INTO playback_view(track) SELECT id FROM tracks WHERE {filter} ORDER BY {order},id"),params_from_iter(values))?;
     }
     if view.list == Some(1) && !shuffle {
         let removed: Option<i64> = db.query_row(
@@ -213,6 +232,8 @@ mod tests {
         INSERT INTO tracks VALUES(75,'other','miss','other','artist',1,1);").unwrap();
         let view = || {
             Some(PlaybackView {
+                search: None,
+                scope: None,
                 query: "hit".into(),
                 album: Some(("test".into(), "artist".into())),
                 sort: db::Sort::Title,

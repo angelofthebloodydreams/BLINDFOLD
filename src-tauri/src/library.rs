@@ -1,9 +1,9 @@
+use crate::file_identity::{audio_hash, file_key};
 use crate::{db, metadata};
-use rodio::Decoder;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashMap, HashSet},
     fs::File,
     path::{Path, PathBuf},
     sync::atomic::{AtomicU8, Ordering},
@@ -67,7 +67,10 @@ enum FileUpdate {
     Read {
         path: String,
         modified: String,
+        modified_at: i64,
         bytes: i64,
+        key: Option<String>,
+        hash: Vec<u8>,
         tags: Box<metadata::Metadata>,
     },
 }
@@ -198,20 +201,44 @@ impl ScanJob<'_> {
         // Decode tags before taking a write lock, so the player can still use the library.
         progress(ScanStage::Reading, 0, Some(found), found, true);
         let mut updates = Vec::with_capacity(discovered.len());
+        let mut observed: HashMap<String, HashSet<String>> = HashMap::new();
         for root in &mut discovered {
             let mut files = Vec::with_capacity(root.files.len());
             for file in std::mem::take(&mut root.files) {
                 self.check_cancelled()?;
-                if let Some((path, modified, bytes)) = file_stamp(&file) {
-                    if let Some(id) =
-                        db::known_track(&db, &path, &modified, bytes).map_err(db::error)?
+                if let Some((path, modified, modified_at, bytes, key)) = file_stamp(&file) {
+                    if let Some(k) = &key {
+                        observed.entry(k.clone()).or_default().insert(path.clone());
+                    }
+                    if let Some(id) = db::known_track(&db, &path, &modified, bytes, key.as_deref())
+                        .map_err(db::error)?
                     {
                         files.push(FileUpdate::Unchanged(id));
-                    } else if let Some(tags) = readable_metadata(&file) {
+                    } else if let (Ok(tags), Some(hash)) = (
+                        metadata::read(&file),
+                        audio_hash(&file, || self.check_cancelled())?,
+                    ) {
+                        if file_stamp(&file)
+                            != Some((
+                                path.clone(),
+                                modified.clone(),
+                                modified_at,
+                                bytes,
+                                key.clone(),
+                            ))
+                        {
+                            root.complete = false;
+                            report.skipped += 1;
+                            report.processed += 1;
+                            continue;
+                        }
                         files.push(FileUpdate::Read {
                             path,
                             modified,
+                            modified_at,
                             bytes,
+                            key,
+                            hash,
                             tags: Box::new(tags),
                         });
                     } else {
@@ -249,6 +276,22 @@ impl ScanJob<'_> {
             tx.execute("INSERT OR IGNORE INTO roots VALUES (?1)", [path])
                 .map_err(db::error)?;
         }
+        let complete: Vec<_> = discovered
+            .iter()
+            .filter(|r| r.complete)
+            .map(|r| PathBuf::from(&r.path))
+            .collect();
+        // Resolve unique native moves before a replacement at the old name is indexed.
+        for file in updates.iter().flatten() {
+            self.check_cancelled()?;
+            if let FileUpdate::Read {
+                path, key, hash, ..
+            } = file
+            {
+                recognize_move(&tx, path, key.as_deref(), hash, &complete, &observed)
+                    .map_err(db::error)?;
+            }
+        }
         for (root, files) in discovered.into_iter().zip(updates) {
             self.check_cancelled()?;
             tx.execute("DELETE FROM seen", []).map_err(db::error)?;
@@ -259,9 +302,28 @@ impl ScanJob<'_> {
                     FileUpdate::Read {
                         path,
                         modified,
+                        modified_at,
                         bytes,
+                        key,
+                        hash,
                         tags,
-                    } => upsert(&tx, &path, &modified, bytes, *tags).map_err(db::error)?,
+                    } => {
+                        if tx.prepare_cached("SELECT 1 FROM tracks WHERE path=?1 AND audio_hash IS NOT NULL AND audio_hash<>?2").map_err(db::error)?.exists(params![path,hash]).map_err(db::error)? {
+                            tx.execute("DELETE FROM last_track WHERE track=(SELECT id FROM tracks WHERE path=?)",[&path]).map_err(db::error)?;
+                            tx.execute("DELETE FROM tracks WHERE path=?",[&path]).map_err(db::error)?;
+                        }
+                        upsert(
+                            &tx,
+                            &path,
+                            &modified,
+                            modified_at,
+                            bytes,
+                            *tags,
+                            key.as_deref(),
+                            &hash,
+                        )
+                        .map_err(db::error)?
+                    }
                     FileUpdate::Unreadable(path) => {
                         // Keep the existing track and its list memberships during a tag rewrite.
                         tx.execute(
@@ -289,6 +351,7 @@ impl ScanJob<'_> {
                 .map_err(db::error)?;
             }
         }
+        tx.execute("DELETE FROM last_track WHERE track IN (SELECT id FROM tracks WHERE NOT EXISTS (SELECT 1 FROM membership WHERE membership.track=tracks.id))",[]).map_err(db::error)?;
         tx.execute("DELETE FROM tracks WHERE NOT EXISTS (SELECT 1 FROM membership m WHERE m.track=tracks.id)", []).map_err(db::error)?;
         tx.execute(
             "DELETE FROM covers WHERE NOT EXISTS (SELECT 1 FROM tracks WHERE cover=covers.id)",
@@ -315,27 +378,80 @@ fn supported(path: &Path) -> bool {
         })
 }
 
-fn file_stamp(path: &Path) -> Option<(String, String, i64)> {
-    let stat = path.metadata().ok()?;
+fn file_stamp(path: &Path) -> Option<(String, String, i64, i64, Option<String>)> {
+    let file = File::open(path).ok()?;
+    let stat = file.metadata().ok()?;
     Some((
         path.to_str()?.to_owned(),
         format!("{:?}", stat.modified().ok()?),
+        (std::os::windows::fs::MetadataExt::last_write_time(&stat) / 10_000_000) as i64
+            - 11_644_473_600,
         i64::try_from(stat.len()).ok()?,
+        file_key(&file),
     ))
 }
 
-fn readable_metadata(path: &Path) -> Option<metadata::Metadata> {
-    let mut decoder = Decoder::try_from(File::open(path).ok()?).ok()?;
-    decoder.next()?;
-    metadata::read(path).ok()
+fn recognize_move(
+    db: &Connection,
+    path: &str,
+    key: Option<&str>,
+    hash: &[u8],
+    complete: &[PathBuf],
+    observed: &HashMap<String, HashSet<String>>,
+) -> rusqlite::Result<()> {
+    let Some(key) = key else { return Ok(()) };
+    if observed.get(key).map(HashSet::len) != Some(1) {
+        return Ok(());
+    }
+    let mut statement =
+        db.prepare_cached("SELECT id,path,audio_hash FROM tracks WHERE file_key=? LIMIT 2")?;
+    let mut rows = statement.query([key])?;
+    let Some(row) = rows.next()? else {
+        return Ok(());
+    };
+    let id: i64 = row.get(0)?;
+    let old: String = row.get(1)?;
+    let saved: Option<Vec<u8>> = row.get(2)?;
+    if rows.next()?.is_some() || saved.as_deref() != Some(hash) {
+        return Ok(());
+    }
+    if old == path
+        || db
+            .prepare_cached("SELECT 1 FROM tracks WHERE path=?")?
+            .exists([path])?
+    {
+        return Ok(());
+    }
+    let old_path = Path::new(&old);
+    let gone = match File::open(old_path) {
+        Ok(file) => {
+            file_key(&file).is_some_and(|actual| actual != key) || old.eq_ignore_ascii_case(path)
+        }
+        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+    };
+    if complete
+        .iter()
+        .any(|root| old_path.starts_with(root) && root.is_dir())
+        && gone
+    {
+        db.execute("UPDATE tracks SET path=? WHERE id=?", params![path, id])?;
+        db.execute(
+            "UPDATE last_track SET path=? WHERE track=?",
+            params![path, id],
+        )?;
+    }
+    Ok(())
 }
 
 fn upsert(
     db: &Connection,
     path: &str,
     modified: &str,
+    modified_at: i64,
     bytes: i64,
     tags: metadata::Metadata,
+    key: Option<&str>,
+    hash: &[u8],
 ) -> rusqlite::Result<i64> {
     let cover = if let Some(data) = tags.cover {
         db.execute("INSERT OR IGNORE INTO covers(data) VALUES (?1)", [&data])?;
@@ -353,14 +469,15 @@ fn upsert(
         tags.title, tags.artist, tags.album, tags.album_artist, tags.genre, year
     )
     .to_lowercase();
-    db.query_one("INSERT INTO tracks(path,title,artist,album,album_artist,genre,year,disc,number,duration,cover,search,modified,bytes)
-        VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
+    let folder = Path::new(path).parent().and_then(Path::to_str);
+    db.query_one("INSERT INTO tracks(path,title,artist,album,album_artist,genre,year,disc,number,duration,cover,search,modified,bytes,file_key,audio_hash,folder,format,added_at,modified_at)
+        VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,unixepoch(),?19)
         ON CONFLICT(path) DO UPDATE SET title=excluded.title,artist=excluded.artist,album=excluded.album,
         album_artist=excluded.album_artist,genre=excluded.genre,year=excluded.year,disc=excluded.disc,
         number=excluded.number,duration=excluded.duration,cover=excluded.cover,search=excluded.search,
-        modified=excluded.modified,bytes=excluded.bytes RETURNING id",
+        modified=excluded.modified,bytes=excluded.bytes,file_key=excluded.file_key,audio_hash=excluded.audio_hash,folder=excluded.folder,format=excluded.format,modified_at=excluded.modified_at RETURNING id",
         params![path,tags.title,tags.artist,tags.album,tags.album_artist,tags.genre,tags.year,tags.disc,
-            tags.number,tags.duration,cover,search,modified,bytes], |r| r.get(0))
+            tags.number,tags.duration,cover,search,modified,bytes,key,hash,folder,tags.format,modified_at], |r| r.get(0))
 }
 
 #[cfg(test)]

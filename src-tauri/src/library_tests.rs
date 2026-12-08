@@ -179,6 +179,8 @@ fn saved_lists_and_queue_boundaries() {
     apply(&conn, Edit::Remove(1, second)).unwrap();
     let view = || {
         Some(crate::collections::PlaybackView {
+            search: None,
+            scope: None,
             query: String::new(),
             album: None,
             sort: db::Sort::Title,
@@ -299,3 +301,6 @@ fn scan_progress_cancel_error_and_retry_keep_existing_lists() {
         3
     );
 }
+
+#[path = "library_evolution_tests.rs"]
+mod evolution;

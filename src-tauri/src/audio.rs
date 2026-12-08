@@ -31,9 +31,12 @@ pub struct Snapshot {
     pub cover: Option<i64>,
     seekable: bool,
     track: Option<Track>,
-    playing: bool,
-    position: f64,
+    pub(crate) playing: bool,
+    pub(crate) position: f64,
     volume: f32,
+}
+impl Snapshot {
+    pub fn duration(&self) -> Option<f64> {self.track.as_ref().and_then(|t|t.duration)}
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -228,6 +231,11 @@ impl RodioEngine {
             }
         }
         Ok(())
+    }
+}
+impl RodioEngine {
+    pub fn starts_new_listen(&self) -> bool {
+        self.resume_at.is_none() && self.player.as_ref().is_none_or(|p|p.empty())
     }
 }
 impl AudioEngine for RodioEngine {

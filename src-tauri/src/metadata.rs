@@ -1,6 +1,6 @@
 use lofty::{
     config::{ParseOptions, ParsingMode},
-    file::{AudioFile, TaggedFileExt},
+    file::{AudioFile, FileType, TaggedFileExt},
     picture::PictureType,
     prelude::{Accessor, ItemKey},
     probe::Probe,
@@ -8,6 +8,7 @@ use lofty::{
 use std::path::Path;
 
 pub struct Metadata {
+    pub format: Option<&'static str>,
     pub title: String,
     pub artist: String,
     pub album: String,
@@ -52,7 +53,14 @@ pub fn read(path: &Path) -> Result<Metadata, Box<dyn std::error::Error>> {
                 .or_else(|| t.pictures().first())
         })
         .map(|p| p.data().to_vec());
+    let format = match file.file_type() {
+        FileType::Wav => Some("wav"),
+        FileType::Flac => Some("flac"),
+        FileType::Mpeg => Some("mp3"),
+        _ => None,
+    };
     Ok(Metadata {
+        format,
         title,
         album,
         cover,

@@ -1,4 +1,10 @@
 const paths = {
+  search:"M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0 M14.5 14.5L21 21",
+  folders:"M3 6h7l2 2h9v12H3z",
+  history:"M3 12a9 9 0 1 1 2.7 6.4 M3 5v7h7 M12 7v5l3 2",
+  recent:"M4 5h16v16H4z M4 9h16 M8 3v4 M16 3v4 M12 12v6 M9 15h6",
+  artists: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a8 7 0 0 1 16 0v2",
+  genres: "M3 5v7l8 8 9-9-8-8H5z M8 8h.1",
   "albums": "M3 5h7v7H3z M14 5h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z",
   "tracks": "M9 17V6l11-2v11 M9 8l11-2 M9 17a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0 M20 15a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0",
   "queue": "M4 6h16 M4 12h12 M4 18h8 M17 15l4 3-4 3z",

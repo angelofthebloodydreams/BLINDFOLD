@@ -1,6 +1,6 @@
 {
   "productName": "Blindfold",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "identifier": "audio.blindfold.player",
   "build": {
     "beforeDevCommand": "npm run dev",

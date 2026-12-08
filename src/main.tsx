@@ -1,10 +1,10 @@
-import {errorText,tr} from './language';
-import {useEffect,useRef,useState} from 'react';
+import {errorText,language,tr} from './language';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {listen} from '@tauri-apps/api/event';
 import {invoke} from '@tauri-apps/api/core';
 import {player,type Frame} from './ipc';
-import {Library} from './library';
+import {Library,type LibraryTrack,type PlaybackView} from './library';
 import {useTransport} from './transport';
 import './style.css';
 import './library.css';
@@ -71,6 +71,12 @@ function App(){
       window.dispatchEvent(new Event('lists-changed'));
     }catch(e){setSystemError(String(e))}
   }
+  const openLibrarySettings=useCallback(()=>settingsDialog.current?.showModal(),[]);
+  const playLibraryTrack=useCallback((track:LibraryTrack,view:PlaybackView)=>void manual(async()=>{
+    const next=await player.playTrack(track.id);
+    localStorage.setItem("blindfold.playback.view",JSON.stringify(view));
+    return next;
+  }),[manual]);
   const alert=error||systemError;
   return <>
     <AtmosphereBackdrop playing={frame.playing}/>
@@ -84,8 +90,7 @@ function App(){
       openFile:<button disabled={busy} onClick={()=>manual(player.open)}>{tr("＋ Открыть файл")}</button>,
       windowControls:<WindowBar variant={variants.windowControls}/>,
       library:<Library toolbarHost={libraryTools} queuePanel={manifest.layout.preset==='cybercore'} busy={busy} current={id??null} minimized={!!frame.minimized}
-        variants={variants} onOpenSettings={()=>settingsDialog.current?.showModal()}
-        onPlay={(track,view)=>void manual(async()=>{const next=await player.playTrack(track.id);localStorage.setItem("blindfold.playback.view",JSON.stringify(view));return next})}/>,
+        variants={variants} locale={language()} onOpenSettings={openLibrarySettings} onPlay={playLibraryTrack}/>,
       divider:<Divider/>,
       visualizer:<Visualizer minimized={!!frame.minimized} settingsHost={visualSettings} coverId={frame.cover??null} playing={frame.playing} track={t?.name??""}/>,
       nowPlaying:<NowPlaying frame={frame} album={detail[0]} favorite={detail[1]} onFavorite={toggleFavorite}

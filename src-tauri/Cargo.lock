@@ -329,7 +329,7 @@ dependencies = [
 
 [[package]]
 name = "blindfold"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "cpal",
  "lofty",
@@ -339,6 +339,7 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-updater",

@@ -1,6 +1,6 @@
 [package]
 name = "blindfold"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 
 [build-dependencies]
@@ -12,9 +12,10 @@ serde = { version = "1", features = ["derive"] }
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-flac", "symphonia-mp3", "symphonia-wav", "symphonia-pcm"] }
 rfd = "0.15"
 lofty = "0.25.5"
-rusqlite = { version = "0.43", features = ["bundled"] }
+sha2 = "0.11"
+rusqlite = { version = "0.43", features = ["bundled", "functions"] }
 walkdir = "2"
-windows = { version = "0.62", features = ["Media", "Foundation", "Win32_System_WinRT", "Win32_System_Com", "Win32_Media_Audio"] }
+windows = { version = "0.62", features = ["Media", "Foundation", "Win32_System_WinRT", "Win32_System_Com", "Win32_Media_Audio", "Win32_Storage_FileSystem"] }
 cpal = "0.18"
 rustfft = "6.4"
 tauri-plugin-updater = "2.14.1"
