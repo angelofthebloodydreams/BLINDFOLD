@@ -1,3 +1,4 @@
+import {cyberDefaults} from './studio';
 import {createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
 import {invoke} from '@tauri-apps/api/core';
@@ -6,6 +7,7 @@ import {resetAtmosphere,restoreProfile,saveProfile,updateAtmosphere,type Atmosph
 import {cssTokenValues} from './cssTokens';
 import {asciiDefaults,cybercoreControls,cybercoreId,type AeroAppearance,type AsciiSettings,type CybercoreAppearance} from './overrides';
 import './transitions.css';
+import './materials.css';
 
 type Active = ReturnType<typeof resolveAtmosphere>;
 type AppearanceSettings = {
@@ -50,14 +52,22 @@ export function AtmosphereProvider({children}: {children: ReactNode}) {
   const active=useMemo(()=>resolveAtmosphere({activeId,custom:{},paletteOverride:custom,transparency}),[activeId,custom,transparency]);
   const gloss=active.tokens?.lighting?.gloss;
   const cyberAppearance=useMemo<CybercoreAppearance|null>(()=>activeId===cybercoreId?
-    {chrome:gloss??64,titanium:50,cobalt:50,lcd:50,glow:50,effects:true,...cybercore}:null,[activeId,gloss,cybercore]);
-  const decorativeMotion=transitions&&cyberAppearance?.effects!==false;
+    {...cyberDefaults,chrome:gloss??cyberDefaults.chrome,effects:true,...cybercore}:null,[activeId,gloss,cybercore]);
+  const decorativeMotion=transitions && cyberAppearance?.effects!==false &&
+    (activeId!==legacyIds.Aero || aero?.effects!==0);
   const [storageError, setStorageError] = useState('');
   const [windowError, setWindowError] = useState('');
   const nativeWindow=useRef<Promise<void>|undefined>(undefined);
   const transition=useRef<ViewTransition|null>(null);
   const sequence=useRef(0);
 
+  useLayoutEffect(()=>{
+    const root=document.documentElement;
+    const visible=()=>{root.dataset.visible=String(!document.hidden)};
+    visible();
+    document.addEventListener('visibilitychange',visible);
+    return ()=>{document.removeEventListener('visibilitychange',visible);delete root.dataset.visible};
+  },[]);
   useLayoutEffect(() => applyAppearance(active), [active]);
   useLayoutEffect(() => {document.documentElement.dataset.decorativeMotion=decorativeMotion?'on':'off'},[decorativeMotion]);
   useLayoutEffect(() => {
@@ -78,10 +88,14 @@ export function AtmosphereProvider({children}: {children: ReactNode}) {
   useLayoutEffect(() => {
     let mounted = true;
     setWindowError('');
+    const root = document.documentElement;
+    delete root.dataset.bfNative;
     nativeWindow.current=invoke<void>('aero_glass', {enabled: effect === 'acrylic'}).catch(error => {
-      if (mounted) setWindowError(String(error));
+      if (!mounted) return;
+      if (effect === 'acrylic') root.dataset.bfNative = 'fallback';
+      setWindowError(String(error));
     });
-    return () => { mounted = false; };
+    return () => { mounted = false; delete root.dataset.bfNative; };
   }, [effect]);
 
   const update=useCallback((id:string,patch:AtmosphereOverrides)=>setProfile(value=>updateAtmosphere(value,id,patch)),[]);

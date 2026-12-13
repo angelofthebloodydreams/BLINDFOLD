@@ -25,7 +25,6 @@ export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{ins
   },[resetTarget,activeId]);
   const isAero=activeId===legacyIds.Aero;
   const custom=active.palette;
-  const transparency=100-active.palette.opacity;
   function edit(values:Partial<Palette>){update(legacyIds.Custom,{palette:values})}
   function closeReset(){setResetTarget(null);resetButton.current?.focus()}
   const labels={surface:'Фон',ink:'Текст',accent:'Акцент',ascii:'ASCII'};
@@ -34,16 +33,13 @@ export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{ins
         {Array.from(registry.values(), ({identity})=><option key={identity.id} value={identity.id}>{identity.name}</option>)}</select></label>
       <label>{tr("Плавные переходы")}<input type="checkbox" checked={transitions}
         onChange={event=>setTransitions(event.target.checked)}/></label>
-      {isAero && <label>{tr("Прозрачность стекла ")}{transparency}%
-        <input aria-label={tr("Прозрачность стекла")} type="range" style={{"--fill":transparency+"%"} as React.CSSProperties} min="0" max="100" value={transparency}
-          onChange={e=>update(activeId,{transparency:e.target.valueAsNumber})}/>
-      </label>}
+
       {!isAero && name!=='Custom' && <label>{tr("Непрозрачность ")}{custom.opacity}%
         <input type="range" min="0" max="100" value={custom.opacity}
           style={{"--fill":custom.opacity+"%"} as React.CSSProperties}
           onChange={event=>update(activeId,{palette:{opacity:event.target.valueAsNumber}})}/>
       </label>}
-      {activeId===cybercoreId && <CybercoreStudio/>}
+
       {name==='Custom' && <fieldset>
         {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><label key={k}>{tr(labels[k])}
           <input type="color" value={custom[k]} onChange={e=>edit({[k]:e.target.value})}/></label>)}
@@ -53,7 +49,9 @@ export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{ins
       </fieldset>}
       <button onClick={async()=>{try{const json=await invoke<string|null>('import_theme');if(json!==null){setResetTarget(null);select(legacyIds.Custom,{palette:readTheme(json)})}setError('')}catch(e){setError(String(e))}}}>{tr("Импорт JSON")}</button>
       {(error||appearanceError)&&<p role="alert">{errorText(error||appearanceError)}</p>}
-      <label>{language()==='ru'?'Язык':'Language'}<select value={language()} onChange={e=>setLanguage(e.target.value)}><option value="ru">Русский</option><option value="en">English</option></select></label>{isAero&&<AeroSettings/>}
+      <label>{language()==='ru'?'Язык':'Language'}<select value={language()} onChange={e=>setLanguage(e.target.value)}><option value="ru">Русский</option><option value="en">English</option></select></label>
+      {isAero&&<AeroSettings/>}
+      {activeId===cybercoreId && <CybercoreStudio/>}
       <button ref={resetButton} aria-expanded={resetTarget===activeId} onClick={()=>setResetTarget(activeId)}>{tr("Сбросить настройки атмосферы")}</button>
       {resetTarget===activeId&&<div ref={resetConfirmation} role="group" aria-labelledby="reset-atmosphere-confirm">
         <p id="reset-atmosphere-confirm">{tr("Сбросить настройки атмосферы {name}?").replace('{name}',atmosphereName)}</p>

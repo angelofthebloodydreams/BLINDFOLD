@@ -1,21 +1,37 @@
 import {tr} from '../language';
-import {cybercoreControls,cybercoreId} from '../atmospheres/overrides';
+import {cybercoreControls,cybercoreId,type CybercoreAppearance} from '../atmospheres/overrides';
+import {cyberDefaults,cyberPresets} from '../atmospheres/studio';
 import {useAppearanceSettings,useCybercoreAppearance} from '../atmospheres/Provider';
+import {StudioPreset,StudioRange} from './Studio';
 
+const groups = [
+  ['Материалы',['chrome','titanium','bevel','mechanical']],
+  ['Освещение',['reflection','cobalt','glow']],
+  ['Окружение',['poly','lcd']],
+] as const;
+const hints = {
+  chrome:'Зеркальность хромированного моста',titanium:'Плотность шлифовки корпуса',
+  bevel:'Рельеф металлических кромок',mechanical:'Насечка на кнопках и диске',
+  reflection:'Блики на корпусе и дисплее',cobalt:'Синий свет по краям панелей',
+  glow:'Ореол активных кнопок',poly:'Просвечивание подложки медиатеки',lcd:'Светимость дисплея',
+};
 export function CybercoreStudio(){
   const appearance=useCybercoreAppearance();
   const {update}=useAppearanceSettings();
   if(!appearance)return null;
-  return <fieldset className="cybercore-studio">
-    <legend>CYBERCORE Studio</legend>
-    {cybercoreControls.map(([key,label])=><label key={key}>
-      <span>{tr(label)}</span>
-      <input type="range" min={0} max={100} value={appearance[key]} aria-valuetext={appearance[key]+'%'}
-        aria-label={tr(label)} onChange={event=>update(cybercoreId,{cybercore:{[key]:event.target.valueAsNumber}})}/>
-      <output aria-hidden="true">{appearance[key]}%</output>
-    </label>)}
-    <label className="cybercore-effects">{tr('Декоративные эффекты')}
-      <input type="checkbox" checked={appearance.effects} onChange={event=>update(cybercoreId,{cybercore:{effects:event.target.checked}})}/>
-    </label>
+  const apply=(cybercore:Partial<CybercoreAppearance>)=>update(cybercoreId,{cybercore});
+  return <fieldset className="studio-panel">
+    <legend>CYBERCORE Studio 2.0</legend>
+    <StudioPreset values={appearance} defaults={cyberDefaults} presets={cyberPresets} apply={apply}/>
+    {groups.map(([group,keys],i)=><details key={group} open={i===0}>
+      <summary>{tr(group)}</summary>
+      {keys.map(key=><StudioRange token={'--studio-'+key} key={key} label={cybercoreControls.find(c=>c[0]===key)![1]}
+        hint={hints[key]} value={appearance[key]} reset={cyberDefaults[key]} change={value=>apply({[key]:value})}/>)}
+    </details>)}
+    <details><summary>{tr('Эффекты')}</summary>
+      <label>{tr('Декоративные эффекты')}
+        <input type="checkbox" checked={appearance.effects} onChange={event=>apply({effects:event.target.checked})}/>
+      </label>
+    </details>
   </fieldset>;
 }

@@ -10,7 +10,9 @@ export const aeroControls = [
   ['blur','Размытие фона',...wallpaperRanges.blur],
   ['saturation','Насыщенность',...wallpaperRanges.saturation],
   ['zoom','Масштаб фона',...wallpaperRanges.zoom],
-  ['glass','Размытие стекла',0,18],['gloss','Блики',0,100],['shadows','Тени',0,100],
+  ['glass','Размытие стекла',0,18],['gloss','Отражения',0,100],['shadows','Глубина стекла',0,100],
+  ['edge','Краевые блики',0,100],['pearl','Перламутр',0,100],['shine','Глянец кнопок',0,100],
+  ['bubble','Пузырьки',0,100],['water','Водные отражения',0,100],
 ] as const;
 export type AeroAppearance = Record<typeof aeroControls[number][0],number> & {
   background:typeof backgroundOptions[number]; accent:string; effects:number;
@@ -31,11 +33,12 @@ export function readAeroOverrides(value:unknown):Partial<AeroAppearance> {
 
 export const cybercoreId='cybercore';
 export const cybercoreControls = [
-  ['chrome','Хромированные отражения'],
+  ['chrome','Liquid Chrome'],
   ['titanium','Текстура титана'],
-  ['cobalt','Кобальтовая подсветка'],
+  ['cobalt','Световые каналы'],
   ['lcd','Яркость LCD'],
   ['glow','Свечение активных элементов'],
+  ['bevel','Глубина фасок'],['reflection','Отражения'],['poly','Прозрачность поликарбоната'],['mechanical','Механическая отделка'],
 ] as const;
 export type CybercoreAppearance = Record<typeof cybercoreControls[number][0],number> & {effects:boolean};
 

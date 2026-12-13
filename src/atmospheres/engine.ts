@@ -1,3 +1,4 @@
+import {validMaterials, type MaterialOverrides} from './materials';
 import {modes, type Mode} from '../scenes';
 import {colorKeys, fonts, isColor, isPercent, names, presets, type Name, type Palette} from '../themes';
 import aero from './aero.json';
@@ -23,6 +24,7 @@ type LegacyManifest = {
 type DesignTokens = {
   palette: LegacyManifest['palette'] & {rim?: string; sceneryAccent?: string};
   materials: LegacyManifest['materials'] & {
+    surfaces?: MaterialOverrides;
     glassBlur?: number; chrome?: 'none' | 'aero' | 'liquid'; surfaceStyle?: 'neutral' | 'aero' | 'cybercore'; wallpaper?: WallpaperTokens;
   };
   lighting?: {gloss?: number};
@@ -61,12 +63,13 @@ export function validManifest(m: unknown): m is Manifest {
   return fields(identity, ['id','name']) && typeof identity.id === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(identity.id)
     && typeof identity.name === 'string' && identity.name.trim().length > 0 && identity.name.length <= 80
     && fields(palette, extended ? [...colorKeys,'rim','sceneryAccent'] : colorKeys) && Object.values(palette).every(isColor)
-    && fields(materials, extended ? ['opacity','background','glassBlur','chrome','surfaceStyle','wallpaper'] : ['opacity','background'])
+    && fields(materials, extended ? ['opacity','background','glassBlur','chrome','surfaceStyle','wallpaper','surfaces'] : ['opacity','background'])
     && (materials.opacity === undefined || isPercent(materials.opacity))
     && (materials.background === undefined || member(backgrounds, materials.background))
     && (materials.glassBlur === undefined || integerInRange(materials.glassBlur, 0, 18))
     && (materials.chrome === undefined || member(['none','aero','liquid'], materials.chrome))
     && (materials.surfaceStyle === undefined || member(['neutral','aero','cybercore'], materials.surfaceStyle))
+    && (materials.surfaces === undefined || validMaterials(materials.surfaces))
     && (materials.wallpaper === undefined || validWallpaper(materials.wallpaper))
     && (lighting === undefined || (fields(lighting, ['gloss']) && (lighting.gloss === undefined || isPercent(lighting.gloss))))
     && (shadows === undefined || (fields(shadows, ['depth']) && (shadows.depth === undefined || isPercent(shadows.depth))))

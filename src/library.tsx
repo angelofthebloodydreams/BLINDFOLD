@@ -171,6 +171,7 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
   const [lists,setLists]=useState<List[]>([]);
   const [list,setList]=useState<number|null>(null);
   const playlistDialog=useRef<HTMLDialogElement>(null);
+  const deleteDialog=useRef<HTMLDialogElement>(null);
   const [draft,setDraft]=useState('');
   const [creating,setCreating]=useState(false);
   const [editing,setEditing]=useState(false);
@@ -551,7 +552,18 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
         {list!==1&&<button disabled={!activeList?.count} onClick={()=>void edit({queue_list:list})}>{tr("Всё в очередь")}</button>}
         {personal&&<button disabled={playlistBusy} onClick={()=>void playlistOperation('playlist_export',{list},false)}>{tr('Экспорт M3U/M3U8')}</button>}
         {list>2 && <button onClick={()=>{setEditing(!editing);setDraft(activeList?.name??'')}}>{tr("Изменить")}</button>}
-        {editing && list>2 && <form onSubmit={async e=>{e.preventDefault();if(await edit({rename:[list,draft]}))setEditing(false)}}><input required aria-label={tr("Новое название")} value={draft} onChange={e=>setDraft(e.target.value)}/><button>{tr("Сохранить")}</button><button type="button" onClick={async()=>{if(confirm(tr("Удалить этот плейлист?")) && await edit({delete:list}))navigate("tracks")}}>{tr("Удалить плейлист")}</button></form>}
+        {editing && list>2 && <form onSubmit={async e=>{e.preventDefault();if(await edit({rename:[list,draft]}))setEditing(false)}}><input required aria-label={tr("Новое название")} value={draft} onChange={e=>setDraft(e.target.value)}/><button>{tr("Сохранить")}</button><button type="button" onClick={()=>deleteDialog.current?.showModal()}>{tr("Удалить плейлист")}</button></form>}
+        {editing && list>2 && <dialog key={list} ref={deleteDialog} className="theme-dialog playlist-confirm" aria-labelledby="delete-playlist-title">
+          <h2 id="delete-playlist-title">{tr("Удалить этот плейлист?")}</h2>
+          <p>{activeList?.name}</p>
+          <div>
+            <button autoFocus onClick={()=>deleteDialog.current?.close()}>{tr("Отмена")}</button>
+            <button onClick={async()=>{
+              deleteDialog.current?.close();
+              if(await edit({delete:list}))navigate("tracks");
+            }}>{tr("Удалить плейлист")}</button>
+          </div>
+        </dialog>}
       </div>}
       {personal&&<div className="playlist-selection" role="group" aria-label={tr('Выделение треков')}>
         <button disabled={!visible?.tracks.length} onClick={selection.selectAll}>{tr(query?'Выделить все результаты':'Выделить весь плейлист')}</button>

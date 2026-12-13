@@ -414,3 +414,90 @@ test('CYBERCORE Studio restores valid fields from a damaged override', () => {
   assert.equal(restored.byId.default.cybercore,undefined);
   assert.equal(restored.byId.default.ascii.mode,'Spectrum');
 });
+const {materials, materialProps, validMaterials} = await vite.ssrLoadModule('/src/atmospheres/materials.ts');
+test('all material presets are bounded and optional on v2 only', () => {
+  assert.equal(Object.keys(materials).length,10);
+  assert.ok(validMaterials(materials));
+  const withSurfaces = m => ({...m,materials:{...m.materials,surfaces:materials}});
+  assert.ok(validManifest(withSurfaces(aeroFile)));
+  assert.equal(validManifest(withSurfaces(lookup('default'))),false);
+  assert.equal(registry.size,5);
+  for (const id of Object.keys(materials)) assert.equal(materialProps(id)['data-bf-material'],id);
+});
+test('surface declarations reject unregistered names, CSS and damaged values', () => {
+  for (const surfaces of [null, [], 'glass', {toString:{}},JSON.parse('{"__proto__":{}}'),
+    ...[null,[],{blur:19},{texture:-1},{opacity:101},{bevel:7},{depth:1.2},{radius:33},{reflection:NaN},
+      {bevelLight:Infinity},{innerLight:'4'},{glow:102},{glowColor:'url(x)'},{css:'<script>'}].map(v=>({'vista-glass':v}))]) {
+    assert.equal(validManifest({...aeroFile,materials:{surfaces}}),false);
+  }
+});
+test('material adapter preserves zeroes, uses scoped defaults and supports fallback',()=>{
+  const id='vista-glass';
+  const surfaces={[id]:{reflection:0,blur:0,glowColor:'#aAbb99',opacity:0}};
+  const manifest={...aeroFile,materials:{...aeroFile.materials,surfaces}};
+  assert.ok(validManifest(manifest));
+  const active=resolveAtmosphere({activeId:'aero',custom:{}},manifest);
+  const props=materialProps(id,active.tokens.materials.surfaces,false);
+  assert.equal(props.style['--bf-reflection'],0);
+  assert.equal(props.style['--bf-opacity'],0);
+  assert.equal(props.style['--bf-color'],'#aAbb99');
+  assert.equal(props['data-bf-blur'],false);
+  assert.equal(props['data-bf-effects'],'off');
+  assert.equal(materialProps(id)['data-bf-blur'],true);
+  assert.deepEqual(materialProps(id,{[id]:{glowColor:'bad'}}),materialProps(id));
+  assert.deepEqual(materialProps('__proto__'),materialProps('pearl-surface'));
+  assert.deepEqual(materialProps('digital-lcd',surfaces),materialProps('digital-lcd'));
+});
+const studio = await vite.ssrLoadModule('/src/atmospheres/studio.ts');
+const {readAeroOverrides,readCybercoreOverrides} = await vite.ssrLoadModule('/src/atmospheres/overrides.ts');
+
+test('Studio 2.0 preserves v0.1.5 controls, image and ASCII across edits, reload and reset',()=>{
+  const old={chrome:0,titanium:82,cobalt:10,lcd:97,glow:32,effects:false};
+  const data=profile({[profileKey]:JSON.stringify({version:2,activeId:'aero',byId:{
+    aero:{aero:{background:'Custom',zoom:125,gloss:12},ascii:{mode:'Terrain'}},
+    cybercore:{cybercore:old}
+  }})});
+  const first=restoreProfile(data);
+  assert.deepEqual(first.byId.cybercore.cybercore,old);
+  const {transparency,...aero}=studio.aeroPresets.Aquatic;
+  const second=updateAtmosphere(first,'aero',{transparency,aero});
+  saveProfile(data,updateAtmosphere(second,'cybercore',{cybercore:{poly:15}}));
+  const result=restoreProfile(data);
+  assert.deepEqual(result.byId.cybercore.cybercore,{...old,poly:15});
+  assert.equal(result.byId.aero.aero.background,'Custom');
+  assert.equal(result.byId.aero.aero.zoom,125);
+  assert.equal(result.byId.aero.ascii.mode,'Terrain');
+  assert.equal(result.byId.aero.aero.water,96);
+  assert.deepEqual(resetAtmosphere(result,'cybercore').byId.aero,result.byId.aero);
+});
+
+test('both studios recognize only matching material presets and validate new bounds',()=>{
+  for(const [base,choices,read] of [[studio.aeroDefaults,studio.aeroPresets,readAeroOverrides],
+    [studio.cyberDefaults,studio.cyberPresets,readCybercoreOverrides]]){
+    assert.equal(studio.presetName(base,base,choices),'default');
+    assert.equal(Object.keys(choices).length,4);
+    for(const [name,patch] of Object.entries(choices)){
+      assert.equal(studio.presetName(patch,base,choices),name);
+      const {transparency,...fields}=patch;
+      assert.deepEqual(read(fields),fields);
+      const key=Object.keys(fields)[0];
+      assert.equal(studio.presetName({...patch,[key]:0},base,choices),'custom');
+    }
+    for(const key of Object.keys(base).filter(k=>k!=='transparency')){
+      const max=key==='glass'?18:100;
+      for(const value of [0,max])assert.deepEqual(read({[key]:value}),{[key]:value});
+      for(const bad of [null,'88',-1,max+1,0.5])assert.deepEqual(read({[key]:bad}),{});
+    }
+  }
+});
+
+test('minimizing Vista suspends decorative motion without removing playback slots',()=>{
+  const slots={visualizer:createElement('canvas'),playbackControls:createElement('button',null,'play')};
+  const render=motionPaused=>renderToStaticMarkup(createElement(PlayerLayout,{
+    preset:'player',vistaLayers:createElement('div'),slots,motionPaused
+  }));
+  assert.match(render(true),/data-motion-paused="true"/);
+  assert.match(render(true),/<canvas/);
+  assert.match(render(true),/<button>play/);
+  assert.equal(render(true).replace(' data-motion-paused="true"',''),render(false));
+});

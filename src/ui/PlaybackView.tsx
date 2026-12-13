@@ -1,6 +1,7 @@
 import {useState, type CSSProperties} from 'react';
 import {tr} from '../language';
 import {Cover, formatTime as time} from '../library';
+import type {materialProps} from '../atmospheres/materials';
 import type {Frame} from '../ipc';
 import type {ComponentVariant} from './layouts';
 import {VolumeDial} from './VolumeDial';
@@ -25,14 +26,15 @@ export function NowPlaying({frame,album,favorite,onFavorite,artVariant,infoVaria
   return <div className="now-playing">
     <Cover id={frame.cover??null} variant={artVariant}/>
     <div data-variant={infoVariant}>
-      <strong title={infoVariant==='CYBERCORE'?title:undefined}>{title}</strong>
-      <small title={infoVariant==='CYBERCORE'?detail:undefined}>{detail}</small>
+      <strong title={infoVariant==='CYBERCORE'||infoVariant==='Aero'?title:undefined}>{title}</strong>
+      <small title={infoVariant==='CYBERCORE'||infoVariant==='Aero'?detail:undefined}>{detail}</small>
     </div>
     <button disabled={!frame.library_id} title={tr("Избранное")} aria-pressed={favorite} onClick={onFavorite}>{favorite?'♥':'♡'}</button>
   </div>;
 }
 
-export function PlaybackControls({frame,busy,shuffle,repeat,variant,onShuffle,onRepeat,onStep,onPlayPause,onStop,onSeek}: {
+export function PlaybackControls({playSurface,frame,busy,shuffle,repeat,variant,onShuffle,onRepeat,onStep,onPlayPause,onStop,onSeek}: {
+  playSurface?:ReturnType<typeof materialProps>;
   frame:Frame; busy:boolean; shuffle:boolean; repeat:'off'|'one'|'all'; variant:ComponentVariant;
   onShuffle:()=>void; onRepeat:()=>void; onStep:(back:boolean)=>void;
   onPlayPause:()=>void; onStop:()=>void; onSeek:(position:number)=>void;
@@ -50,7 +52,7 @@ export function PlaybackControls({frame,busy,shuffle,repeat,variant,onShuffle,on
       <button {...controlLabel(tr("Предыдущий трек"))} disabled={busy} onClick={()=>onStep(true)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h2v16H5z M19 4v16L8 12z"/></svg>
       </button>
-      <button className="play" data-playing={variant==='CYBERCORE'?frame.playing:undefined} {...controlLabel(playLabel)} disabled={!frame.track||busy} onClick={onPlayPause}>
+      <button {...playSurface} className="play" data-playing={variant==='CYBERCORE'?frame.playing:undefined} {...controlLabel(playLabel)} disabled={!frame.track||busy} onClick={onPlayPause}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={frame.playing?"M5 4h5v16H5z M14 4h5v16h-5z":"M6 3l14 9-14 9z"}/></svg>
       </button>
       <button {...controlLabel(tr("Следующий трек"))} disabled={busy} onClick={()=>onStep(false)}>

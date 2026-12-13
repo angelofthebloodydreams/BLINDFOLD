@@ -1,0 +1,92 @@
+/* Opt-in only. All formulas are trusted local resources. */
+[data-bf-material] {
+  --bf-base: #ebf5ff;
+  --bf-film: linear-gradient(#fff9, #b3d3e957 49%, #6491bc44 51%, #fff6);
+  --bf-shine: radial-gradient(ellipse 85% 55% at 42% 0%, rgb(255 255 255 / var(--bf-reflection)), transparent);
+  --bf-grain: repeating-linear-gradient(rgb(0 16 48 / calc(var(--bf-texture)*.4)) 0, transparent 1px 3px);
+  --bf-rim: rgb(255 255 255 / var(--bf-edge));
+  --bf-emission: color-mix(in srgb, var(--bf-color) calc(100% * var(--bf-glow)), transparent);
+  border-radius:var(--bf-radius);
+  isolation:isolate;
+  position:relative;
+  background:transparent;
+}
+[data-bf-material]::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  border-radius:inherit;
+  background:var(--bf-shine),var(--bf-grain),var(--bf-film),var(--bf-base);
+  opacity:var(--bf-opacity);
+  box-shadow:inset 0 1px 0 var(--bf-rim),
+    inset 0 0 0 var(--bf-bevel) rgb(255 255 255 / calc(.7 * var(--bf-edge))),
+    inset 0 calc(-2 * var(--bf-bevel)) var(--bf-bevel) #00193666,
+    inset 0 0 16px color-mix(in srgb,var(--bf-color) calc(100% * var(--bf-light)),transparent),
+    inset 0 calc(6px * var(--bf-depth)) 9px rgb(0 12 43 / var(--bf-depth)),
+    0 0 0 1px #00132d66,0 calc(6px * var(--bf-depth)) 10px rgb(0 15 40 / calc(.65 * var(--bf-depth))),
+    0 0 12px var(--bf-emission);
+}
+[data-bf-material="vista-glass"] {
+  --bf-base:#94d5ff;
+  --bf-film:linear-gradient(#fff5,transparent 50%,#01588526 51%,#aaffff33);
+}
+[data-bf-material="frosted-glass"] {
+  --bf-base:#e3f7ff;
+  --bf-film:linear-gradient(#fff4,#cdeeff1c);
+}
+[data-bf-material="glossy-glass"] {
+  --bf-base:#0454a6;
+  --bf-film:radial-gradient(ellipse at 50% 110%,#52fff5,transparent 52%),linear-gradient(#35c6ff,#0177c8 48%,#002b67 51%,#107fc9);
+}
+[data-bf-material="aqua-glass"] {
+  --bf-base:#047264;
+  --bf-film:radial-gradient(ellipse at 72% 136%,#55ffbb,transparent 64%),linear-gradient(#28c0c977,#034b685c);
+}
+[data-bf-material="liquid-chrome"] {
+  --bf-base:#99aac0;
+  --bf-film:linear-gradient(#fff,#576781 7%,#182a47 10%,#d7e3f5 14%,#fff 23%,#8c9ab2 48%,#17253f 52%,#435676 65%,white 89%,#687790 95%,#172438);
+  --bf-shine:linear-gradient(108deg,#04183555,transparent 15%,rgb(255 255 255 / var(--bf-reflection)) 22%,transparent 28%,#04152644 45%,transparent 56%,rgb(255 255 255 / var(--bf-reflection)) 74%,transparent 84%);
+}
+[data-bf-material="brushed-titanium"] {
+  --bf-base:#8291a8;
+  --bf-film:linear-gradient(109deg,#20293655,#fff9 25%,#16253744 55%,#fffd 85%,#44526244);
+}
+[data-bf-material="cobalt-polycarbonate"] {
+  --bf-base:#031677;
+  --bf-film:radial-gradient(ellipse at 50% 110%,#048fff,transparent 58%),linear-gradient(#097eff88,#0621a688 45%,#00144488 48%,#094bff88);
+}
+[data-bf-material="digital-lcd"] {
+  --bf-base:#020c29;
+  --bf-film:radial-gradient(ellipse at bottom,#084cca77,transparent 80%);
+  --bf-grain:repeating-linear-gradient(rgb(105 208 255 / var(--bf-texture)) 0,transparent 1px 4px);
+}
+[data-bf-material="mechanical-metal"] {
+  --bf-base:#7b8ca3;
+  --bf-film:conic-gradient(from 16deg,#677990,#fff,#8293a9,#d9e3ef,#536379,#fff,#8596af,#fff,#677990);
+  --bf-grain:repeating-radial-gradient(circle,rgb(255 255 255 / var(--bf-texture)) 0,transparent 1px 3px);
+}
+[data-bf-material][data-bf-blur="true"] {backdrop-filter:blur(var(--bf-blur))}
+[data-bf-material][data-bf-effects="off"] {
+  background:var(--bf-base);
+  box-shadow:inset 0 0 0 1px var(--bf-rim),0 0 0 1px #00132d66;
+  backdrop-filter:none;
+}
+[data-bf-material][data-bf-effects="off"]::after {content:none}
+@supports not (backdrop-filter:blur(1px)) {
+  [data-bf-material][data-bf-blur="true"] {background:var(--bf-base)}
+}
+html[data-bf-native="fallback"][data-surface="aero"] {
+  background-color:var(--surface,#b9edf1);
+}
+/* Decorative frame only. Center preserves the optical axis as the rail stretches. */
+.bf-bridge {position:relative;isolation:isolate}
+.bf-bridge::before {
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url('/art/material-bridge.svg') center/100% 100% no-repeat;
+}
+.bf-bridge[data-bf-effects="off"]::before {display:none}
+@media (prefers-reduced-motion:reduce) {
+  [data-bf-material],.bf-bridge::before {transition:none;animation:none}
+}

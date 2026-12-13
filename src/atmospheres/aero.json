@@ -4,6 +4,13 @@
   "palette": {"surface": "#b9edf1", "ink": "#073c4e", "accent": "#147e82", "ascii": "#e6fffc", "rim": "#f2ffff", "sceneryAccent": "#33bec1"},
   "materials": {
     "opacity": 30, "background": "Nature", "glassBlur": 6, "chrome": "aero", "surfaceStyle": "aero",
+    "surfaces": {
+      "vista-glass": {"opacity": 51, "blur": 5, "reflection": 65},
+      "frosted-glass": {"opacity": 70, "blur": 7, "reflection": 40},
+      "pearl-surface": {"radius": 10, "depth": 22},
+      "glossy-glass": {"radius": 32, "bevel": 2, "glow": 42},
+      "aqua-glass": {"opacity": 82, "innerLight": 28, "glow": 12}
+    },
     "wallpaper": {"brightness": 100, "blur": 0, "saturation": 110, "zoom": 100, "opacity": 68}
   },
   "typography": {"font": "Segoe UI", "settingsTitleSize": 22, "settingsTitleWeight": 600},

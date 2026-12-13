@@ -1,0 +1,79 @@
+/* Keep the player visible while adjusting the finish. */
+#player-settings:has(section:not([hidden]) .studio-panel)::backdrop {
+  backdrop-filter:none;background:#00163021;
+}
+#player-settings:has(section:not([hidden]) .studio-panel) {
+  max-height:calc(100dvh - 24px);
+  overflow:hidden;
+  padding:14px 18px;
+}
+#player-settings .studio-panel {
+  --studio-line:#699cb76e;
+  --studio-bar:linear-gradient(#f9ffff,#deeffb 47%,#c4e3f7 51%,#e6faff);
+  --studio-ink:#123b5a;
+  min-width:0;margin:10px 0;padding:5px 10px 10px;
+  color:var(--studio-ink);background:linear-gradient(140deg,#ffffffb8,#dcf6ff99);
+  border:1px solid var(--studio-line);border-radius:11px;
+  box-shadow:inset 0 1px 2px #fff;
+  & legend {font-size:15px;font-weight:650;padding:0 6px}
+  & details {margin-top:5px;border:1px solid var(--studio-line);border-radius:6px;overflow:hidden}
+  & summary {background:var(--studio-bar);padding:6px 10px;font-weight:600;cursor:pointer}
+  & summary:hover {filter:brightness(1.05)}
+  & summary:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+  & details label {padding:6px 9px}
+  & .studio-range {
+    display:grid;align-items:center;gap:1px 7px;
+    grid-template-columns:minmax(0,1.35fr) minmax(74px,1fr) 46px 26px;
+    padding:5px 8px;line-height:1.2;font-size:13px;
+    border-top:1px solid var(--studio-line);
+  }
+  & input[type=range] {width:100%;margin:0;min-width:0}
+  & output {font:600 12px Consolas,monospace;text-align:right}
+  & small {grid-column:1/-1;font-size:11.5px;opacity:.86}
+  & .studio-range button {padding:0;min-width:0;width:26px;height:24px;min-height:0;font:16px 'Segoe UI Symbol'}
+  & button:disabled {opacity:.48}
+}
+html[data-surface=cybercore] #player-settings .studio-panel {
+  --studio-line:#537bb78c;--studio-ink:#def2ff;
+  --studio-bar:linear-gradient(#446aa6,#1a4386 46%,#0b2b61 51%,#184482);
+  background:linear-gradient(155deg,#102953,#061532 74%);box-shadow:inset 0 2px 6px #000b22;
+  border-radius:14px 5px;
+  & legend,& output {color:#b6ecff;font-family:Consolas,monospace}
+  & summary {letter-spacing:.04em}
+  & .studio-range input[type=range] {
+    appearance:none;height:8px;border:1px solid #416bad;border-radius:4px;
+    background:linear-gradient(90deg,#61d7ff,#327fff var(--fill),#051639 var(--fill));
+    box-shadow:inset 0 1px 2px #00102c99;
+  }
+  & input[type=range]::-webkit-slider-thumb {
+    appearance:none;width:13px;height:17px;border-radius:4px;border:1px solid #6983ae;
+    background:linear-gradient(110deg,#fff,#a2b3cd 43%,#ebf7ff 62%,#7d92ac);
+    box-shadow:0 1px 3px #000927;
+  }
+}
+@media (max-height:620px) {
+  #player-settings:has(section:not([hidden]) .studio-panel) {padding:9px 14px}
+  #player-settings .studio-panel .studio-range {padding-block:3px}
+  #player-settings .studio-panel summary {padding-block:4px}
+}
+
+/* The native dialog owns the fixed heading and tabs. Only the active page scrolls. */
+#player-settings[open] {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#player-settings > :is(.settings-heading,.settings-tabs) {flex:none}
+#player-settings > section:not([hidden]) {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:6px;
+  padding:2px 6px 6px 3px;
+  scrollbar-color:inherit;
+}
+@media (max-height:620px) {
+  #player-settings .settings-heading, #player-settings .settings-tabs {margin-bottom:5px}
+  #player-settings .settings-heading h2 {margin-bottom:0}
+  #player-settings .settings-tabs button {margin:0}
+}

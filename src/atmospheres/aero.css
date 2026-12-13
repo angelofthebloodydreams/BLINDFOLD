@@ -57,7 +57,7 @@ html[data-surface=aero] body { padding: 0; }
 [data-wall=Water] .landscape{background-image:url("/art/water.svg")}
 [data-wall=Gradient] .landscape{background-image:linear-gradient(155deg,#298cc8,#a7e6fb 45%,#4cb693 80%,#12669a)}
 .bubbles i{position:absolute;bottom:-10%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 28% 20%,#fff9,transparent 25%),radial-gradient(at 65% 80%,transparent 45%,#dcffff88 80%);border:1px solid #ddffff80;animation:rise 38s infinite linear}
-@keyframes rise{to{transform:translate(25px,-115vh)}}
+@keyframes rise{35%{transform:translate(9px,-40vh)}70%{transform:translate(-5px,-80vh)}to{transform:translate(12px,-115vh)}}
 [data-effects="0"] .bubbles,[data-effects="1"] .bubbles i:nth-child(n/**/+3),[data-effects="2"] .bubbles i:nth-child(n/**/+6){display:none}
 [data-visible=false] .bubbles i{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.bubbles{display:none}}
@@ -71,9 +71,7 @@ html[data-surface=aero] body { padding: 0; }
 [data-surface=aero] .redesigned :is(.library-nav:where([data-variant=Aero]),.library-content:where([data-variant=Aero])){background:linear-gradient(125deg,#cbf6ff81,#a5e0ed65),color-mix(in srgb,var(--surface) var(--opacity),transparent)}
 [data-surface=aero] .redesigned .library-nav:where([data-variant=Aero]){background:linear-gradient(155deg,#8ecce482,#62bdbb88)}
 .scenery{contain:strict}
-.bubbles{will-change:transform}
-.caustics{inset:65% -10% -10%;background:repeating-radial-gradient(ellipse at 30% 110%,transparent 0 10%,#bfffff1c 11%,transparent 13%);animation:reflections 22s ease-in-out infinite alternate;pointer-events:none}
-@keyframes reflections{to{transform:translate3d(4%,2%,0) scale(1.06);opacity:.55}}
+.caustics{inset:65% -10% -10%;background:repeating-radial-gradient(ellipse at 30% 110%,transparent 0 10%,#bfffff1c 11%,transparent 13%);pointer-events:none}
 .scenery[data-playing=false] *,[data-visible=false] .scenery *{animation-play-state:paused}
 [data-effects="0"] .caustics,[data-effects="1"] .caustics{display:none}
 @media(prefers-reduced-motion:reduce){.caustics{animation:none}}

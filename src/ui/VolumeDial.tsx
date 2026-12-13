@@ -1,10 +1,14 @@
 import {useState, type CSSProperties, type PointerEvent} from 'react';
+import {useAtmosphere, useCybercoreAppearance} from '../atmospheres/Provider';
+import {materialProps} from '../atmospheres/materials';
 import {tr} from '../language';
 
 export function VolumeDial({value, disabled, commit}: {
   value:number; disabled:boolean; commit:(value:number)=>void;
 }) {
   const [draft,setDraft]=useState<number|null>(null);
+  const {tokens}=useAtmosphere();
+  const appearance=useCybercoreAppearance();
   const percent=draft??Math.round(value);
 
   function fromPointer(event:PointerEvent<HTMLInputElement>) {
@@ -24,7 +28,7 @@ export function VolumeDial({value, disabled, commit}: {
   return <label className="volume-control volume-module">
     <span className="volume-readout" aria-hidden="true"><span>{tr('Громкость')}</span><strong>{percent}%</strong></span>
     <span className="volume-dial" style={{'--dial-angle':(percent*2.7-135)+'deg'} as CSSProperties}>
-      <span className="dial-face" aria-hidden="true"><span className="dial-needle"/></span>
+      <span {...materialProps('mechanical-metal',tokens?.materials.surfaces,appearance?.effects)} className="dial-face" aria-hidden="true"><span className="dial-needle"/></span>
       <input type="range" min={0} max={100} step={1} value={percent}
         aria-label={tr('Громкость')} aria-valuetext={percent+'%'} aria-disabled={disabled || undefined}
         onChange={event=>{if(!disabled)setDraft(event.currentTarget.valueAsNumber)}}

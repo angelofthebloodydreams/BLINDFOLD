@@ -1,0 +1,101 @@
+/* State feedback survives even when transitions are disabled. */
+html:is([data-surface=aero],[data-surface=cybercore]) {
+  & :is(.studio-panel,.settings-tabs,.library-content,.playlist-context) button:enabled:active {translate:0 1px}
+  & .studio-panel :is(button,input,select):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+  & .studio-panel button:disabled {cursor:default}
+}
+html:has(main[data-motion-paused]) .scenery :is(.bubbles i,.caustics) {animation-play-state:paused}
+html[data-visible=false] .scenery .bubbles i {animation-play-state:paused}
+
+@keyframes glass-tide {
+  from {transform:translate(-1%,0);opacity:.72}
+  to {transform:translate(1.5%,-3%);opacity:1}
+}
+@keyframes glass-float {
+  to {transform:translate(2px,-6px)}
+}
+@keyframes lit-track {
+  from {opacity:.78;translate:-2px 0}
+  to {opacity:1;translate:0}
+}
+@keyframes key-light {
+  from {opacity:.36;transform:scaleX(.78)}
+  to {opacity:1;transform:scaleX(1)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-visible=true][data-decorative-motion=on]:is([data-surface=aero],[data-surface=cybercore]):not(:has(main[data-motion-paused])) {
+    & :is(.transport-buttons,.settings-tabs,.library-nav,.studio-panel,.playlist-context,#library-tools) button {
+      transition:transform 100ms ease-out,translate 90ms ease-out,opacity 140ms,color 145ms,background-color 145ms;
+    }
+    & :is(.album-card,.track-list button,.queue-monitor li button) {
+      transition:translate 150ms ease-out,background-color 160ms,color 140ms,opacity 120ms;
+    }
+    & .album-card:is(:hover,:focus-visible):enabled {translate:0 -2px}
+    & .album-card:active:enabled {translate:0 0}
+    & :is(.track-list,.queue-monitor) button[aria-current=true],
+    & .track-list [data-selected=true], & .library-nav > button[aria-pressed=true],
+    & [aria-labelledby=reset-atmosphere-confirm] {animation:lit-track 155ms ease-out}
+    & .transport-buttons button[aria-pressed=true]::after {animation:key-light 175ms ease-out}
+    & .studio-panel details::details-content {
+      opacity:0;
+      transition:opacity 135ms ease-out,content-visibility 135ms allow-discrete;
+    }
+    & .studio-panel details[open]::details-content {opacity:1}
+    & .studio-panel summary {transition:color 120ms,background-color 120ms}
+    & :is(dialog.theme-dialog,dialog.whats-new) {
+      opacity:0;translate:0 4px;
+      transition:opacity 125ms ease-out,translate 145ms ease-out,display 145ms allow-discrete,overlay 145ms allow-discrete;
+      &:not([open]) {pointer-events:none}
+      &[open] {
+        opacity:1;translate:0;
+        @starting-style {opacity:0;translate:0 4px}
+      }
+    }
+    &[data-surface=aero] {
+      /* Only the highest scenery tier moves a full film behind backdrop blur. */
+      &[data-effects="3"] .scenery[data-playing=true] .caustics {animation:glass-tide 24s ease-in-out infinite alternate}
+      &[data-effects="2"] .scenery .bubbles i {animation:none}
+      &[data-effects="2"]:has(.scenery[data-playing=true]) {
+        & .vista .now-playing::before,& .vista .now-playing::after {animation:glass-float 9s ease-in-out infinite alternate}
+        & .vista .now-playing::after {animation-delay:-6s}
+        & .vista .vista-paper::before {
+          content:"";position:absolute;bottom:2%;right:3%;width:46%;height:16%;pointer-events:none;
+          background:radial-gradient(ellipse at 50% 70%,rgb(133 234 255 / calc(var(--aero-water)*.005)),transparent 68%);
+          animation:glass-tide 18s ease-in-out infinite alternate;
+        }
+      }
+      & .vista .transport-buttons button:enabled:active {transform:translateY(2px) scale(.96)}
+      & .vista :is(.transport-buttons,#library-tools,.library-nav) button:enabled {
+        transition:transform 105ms ease-out,opacity 130ms,color 150ms,filter 165ms ease-out;
+      }
+      & .vista :is(.transport-buttons,#library-tools,.library-nav) button:enabled:is(:hover,:focus-visible):not(:active) {
+        filter:brightness(calc(1 + var(--aero-shine)*.002)) drop-shadow(0 0 3px rgb(131 242 255 / calc(var(--aero-edge)*.007)));
+      }
+      & .vista .vista-listening::before {transition:opacity 235ms ease-out}
+      & .vista:has(.now-playing:hover,.visualizer:hover) .vista-listening::before {opacity:calc(1 - var(--aero-gloss)*.004)}
+      & .vista .album-card img {transition:transform 190ms ease-out}
+      & .vista .album-card:is(:hover,:focus-visible) img {transform:scale(1.015)}
+    }
+    &[data-surface=cybercore] {
+      & .cyber-layout .transport-buttons button:nth-child(n) {transition:transform 90ms ease-out,filter 135ms,color 130ms,opacity 130ms}
+      & .cyber-layout .transport-buttons button:enabled:active {transform:translateY(2px) scale(.965)}
+      & .cyber-layout .play::after {transition:opacity 190ms ease}
+      & .dial-needle {transition:transform 105ms ease-out}
+      & .volume-dial:has(input:active) .dial-needle {transition:none}
+      & .timeline input:not(:active) {transition:--cyber-seek-fill 220ms linear}
+      & .orbital-bridge::before {transition:transform 160ms ease-out}
+      & .cyber-layout:has(.transport-buttons button:enabled:active,.volume-dial input:active) .orbital-bridge::before {
+        transform:translateY(calc(1.5px * var(--studio-bevel)));
+      }
+      & .orbital-lcd::before {
+        content:"";position:absolute;inset:2px;border-radius:inherit;pointer-events:none;
+        background:radial-gradient(ellipse 52% 32% at 45% 100%,#1e70ff55,transparent);
+        opacity:0;transition:opacity 210ms ease-out;
+      }
+      & .cyber-layout:has(.play[data-playing=true]) .orbital-lcd::before {opacity:calc(.48 * var(--studio-lcd))}
+      & .cyber-layout:has(.timeline input:is(:focus-visible,:active),.transport-buttons button:enabled:active) .orbital-lcd::before {opacity:var(--studio-cobalt);transition-duration:80ms}
+      & .cyber-layout .dial-needle::before {transition:opacity 125ms ease}
+      & .volume-dial:has(input:is(:active,:focus-visible)) .dial-needle::before {opacity:.72}
+    }
+  }
+}

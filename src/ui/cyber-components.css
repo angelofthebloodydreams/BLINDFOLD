@@ -244,23 +244,3 @@ html[data-theme=CYBERCORE] .dock .timeline input::-webkit-slider-runnable-track 
 }
 .cyber-layout .transport-buttons .play[data-playing=true]::after {opacity:calc(1.7*var(--studio-glow,.5))}
 .cyber-layout .transport-buttons button > svg {position:relative;z-index:1}
-
-@media (prefers-reduced-motion:no-preference) {
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) .transport-buttons button {
-    transition:transform 90ms ease-out,filter 135ms ease,box-shadow 150ms ease;
-  }
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) .play::after {transition:opacity 190ms ease}
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) .dial-needle {transition:transform 100ms ease-out}
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) .volume-dial:has(input:active) .dial-needle {transition:none}
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) .timeline input:not(:active) {
-    transition:--cyber-seek-fill 360ms linear;
-  }
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) > header::before,
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) > .dock::after {
-    transition:filter 210ms ease-out;
-  }
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) > header:has(button:active)::before,
-  html[data-decorative-motion=on][data-surface=cybercore] .cyber-layout:not([data-motion-paused]) > .dock:has(button:active,input:active)::after {
-    filter:brightness(1.16);
-  }
-}

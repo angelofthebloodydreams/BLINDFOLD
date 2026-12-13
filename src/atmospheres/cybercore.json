@@ -4,7 +4,15 @@
   "palette": {
     "surface": "#080f23", "ink": "#d5dde5", "accent": "#153fc7", "ascii": "#91e4ff", "rim": "#b7c8e0"
   },
-  "materials": {"surfaceStyle": "cybercore", "chrome": "liquid", "opacity": 100},
+  "materials": {"surfaceStyle": "cybercore", "chrome": "liquid", "opacity": 100,
+    "surfaces": {
+      "brushed-titanium": {"texture": 18, "depth": 16},
+      "liquid-chrome": {"reflection": 85, "radius": 14},
+      "cobalt-polycarbonate": {"glow": 32, "radius": 24, "opacity": 95},
+      "digital-lcd": {"texture": 4, "glow": 18, "reflection": 22},
+      "mechanical-metal": {"texture": 28, "depth": 36}
+    }
+  },
   "lighting": {"gloss": 64},
   "shadows": {"depth": 58},
   "geometry": {"frameRadius": 19, "displayRadius": 11},

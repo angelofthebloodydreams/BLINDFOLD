@@ -14,6 +14,12 @@ import './atmospheres/aero.css';
 import './atmospheres/cybercore.css';
 import './ui/cyber-layout.css';
 import './ui/cyber-components.css';
+import './atmospheres/vista.css';
+import './ui/orbital.css';
+import './ui/catalog-surfaces.css';
+import './ui/studio.css';
+import './ui/motion.css';
+import {useVista} from './ui/Vista';
 import {AtmosphereBackdrop} from './atmospheres/Backdrop';
 import {WindowBar} from './WindowBar';
 import {Divider} from './Divider';
@@ -26,6 +32,7 @@ import {AudioOutput, NowPlaying, PlaybackControls} from './ui/PlaybackView';
 
 function App(){
   const {manifest,variants}=useAtmosphere();
+  const vista=useVista();
   const settingsDialog=useRef<HTMLDialogElement>(null);
   const [libraryTools,setLibraryTools]=useState<HTMLDivElement|null>(null);
   const [visualSettings,setVisualSettings]=useState<HTMLDivElement|null>(null);
@@ -80,7 +87,7 @@ function App(){
   const alert=error||systemError;
   return <>
     <AtmosphereBackdrop playing={frame.playing}/>
-    <PlayerLayout preset={manifest.layout.preset} motionPaused={!!frame.minimized} status={alert&&<aside role="alert">{errorText(alert)}</aside>} slots={{
+    <PlayerLayout vistaLayers={vista?.layers} preset={manifest.layout.preset} motionPaused={!!frame.minimized} status={alert&&<aside role="alert">{errorText(alert)}</aside>} slots={{
       brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small>{manifest.layout.preset==='cybercore' && <b className="model-plate">{manifest.identity.name}</b>}</div>,
       libraryTools:<div id="library-tools" ref={setLibraryTools}/>,
       settings:<ThemeSettings dialog={settingsDialog} installUpdate={installUpdate} paused={!!frame.minimized} visualRef={setVisualSettings}
@@ -91,11 +98,11 @@ function App(){
       windowControls:<WindowBar variant={variants.windowControls}/>,
       library:<Library toolbarHost={libraryTools} queuePanel={manifest.layout.preset==='cybercore'} busy={busy} current={id??null} minimized={!!frame.minimized}
         variants={variants} locale={language()} onOpenSettings={openLibrarySettings} onPlay={playLibraryTrack}/>,
-      divider:<Divider/>,
+      divider:<Divider vista={!!vista}/>,
       visualizer:<Visualizer minimized={!!frame.minimized} settingsHost={visualSettings} coverId={frame.cover??null} playing={frame.playing} track={t?.name??""}/>,
       nowPlaying:<NowPlaying frame={frame} album={detail[0]} favorite={detail[1]} onFavorite={toggleFavorite}
         artVariant={variants.albumArtwork} infoVariant={variants.trackInformation}/>,
-      playbackControls:<PlaybackControls frame={frame} busy={busy} shuffle={settings.shuffle} repeat={settings.repeat} variant={variants.playbackControls}
+      playbackControls:<PlaybackControls playSurface={vista?.play} frame={frame} busy={busy} shuffle={settings.shuffle} repeat={settings.repeat} variant={variants.playbackControls}
         onShuffle={()=>options({shuffle:!settings.shuffle})} onRepeat={()=>options({repeat:settings.repeat==='off'?'all':settings.repeat==='all'?'one':'off'})}
         onStep={step} onPlayPause={()=>act(()=>player.control(frame.playing?'pause':'play'))} onStop={()=>act(()=>player.control('stop'))}
         onSeek={seek=>act(()=>player.control({seek}))}/>,
