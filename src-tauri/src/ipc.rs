@@ -251,6 +251,7 @@ pub async fn restore_player(
     volume: f32,
     position: f64,
     output: String,
+    eq: Option<crate::eq::EqParams>,
 ) -> Result<Snapshot, String> {
     use rusqlite::OptionalExtension;
     let db = db::connect(&library.path)?;
@@ -261,6 +262,9 @@ pub async fn restore_player(
         .optional()
         .map_err(db::error)?;
     let mut engine = locked(&state)?;
+    if let Some(eq) = eq {
+        let _ = engine.set_eq(eq);
+    }
     if !output.is_empty() {
         engine
             .switch_output(&output)
@@ -300,4 +304,17 @@ pub async fn set_output(state: State<'_, Engine>, id: String) -> Result<Snapshot
     let mut engine = locked(&state)?;
     engine.switch_output(&id)?;
     Ok(engine.snapshot())
+}
+
+#[tauri::command]
+pub async fn eq_state(state: State<'_, Engine>) -> Result<crate::eq::EqParams, String> {
+    Ok(locked(&state)?.eq_params())
+}
+
+#[tauri::command]
+pub async fn set_eq(
+    state: State<'_, Engine>,
+    params: crate::eq::EqParams,
+) -> Result<crate::eq::EqParams, String> {
+    locked(&state)?.set_eq(params)
 }

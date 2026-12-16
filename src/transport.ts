@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {player,type Frame} from './ipc';
+import {readEqSettings,saveEqSettings,type EqParams} from './eq';
 
 type Repeat = 'off'|'one'|'all';
 const defaults = {volume:0.65,position:0,repeat:'off' as Repeat,shuffle:false, sequence:[] as number[],cursor:-1};
@@ -15,11 +16,14 @@ function readSession(){
 
 export function useTransport(){
   const [settings,setSettings]=useState(readSession);
+  const [eq,setEq]=useState<EqParams>(()=>readEqSettings(localStorage));
   const [frame,setFrame]=useState<Frame>({track:null,seekable:false,playing:false,position:0,volume:settings.volume});
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(true);
   const pending=useRef(true);
   const revision=useRef(0);
+  const eqRevision=useRef(0);
+  const eqInFlight=useRef(0);
   const handledEnd=useRef(false);
   const saved=useRef(settings);
   const visited=useRef<number[]>([]);
@@ -29,6 +33,7 @@ export function useTransport(){
   },[]);
   const accept=useCallback((next:Frame)=>{
     setFrame(previous=>({...next,minimized:next.minimized ?? previous.minimized}));
+    if(next.eq && eqInFlight.current===0)setEq(next.eq);
     if(!next.ended)handledEnd.current=false;
     const position=next.ended?0:Math.floor(next.position);
     if(position!==saved.current.position || next.volume!==saved.current.volume){
@@ -92,12 +97,13 @@ export function useTransport(){
         await invoke('listening_enabled',{enabled:localStorage.getItem('blindfold.history')!=='off'}).catch(()=>{});
         const {volume,position}=saved.current;
         const output=localStorage.getItem('blindfold.output')??'';
+        const initialEq=readEqSettings(localStorage);
         let next:Frame;
-        try{next=await invoke<Frame>('restore_player',{volume,position,output})}
+        try{next=await invoke<Frame>('restore_player',{volume,position,output,eq:initialEq})}
         catch(e){
           const message=String(e);
           if(!output || !message.startsWith('OUTPUT_UNAVAILABLE:'))throw e;
-          next=await invoke<Frame>('restore_player',{volume,position,output:''});
+          next=await invoke<Frame>('restore_player',{volume,position,output:'',eq:initialEq});
           localStorage.removeItem('blindfold.output');
           window.dispatchEvent(new Event('blindfold-output-changed'));
           if(live)setError(message.slice('OUTPUT_UNAVAILABLE:'.length));
@@ -135,5 +141,29 @@ export function useTransport(){
       throw error;
     } finally {pending.current=false;setBusy(false)}
   }
-  return {frame,error,busy,act,manual,options,settings,installUpdate,step:(back:boolean)=>act(()=>step(frame,back))};
+  const updateEq=useCallback(async(next:EqParams)=>{
+    const rev=++eqRevision.current;
+    eqInFlight.current++;
+    setError('');
+    try{
+      const accepted=await player.eqSet(next);
+      if(rev===eqRevision.current){
+        setEq(accepted);
+        setFrame(previous=>({...previous,eq:accepted}));
+        saveEqSettings(localStorage,accepted);
+      }
+    }catch(e){
+      if(rev===eqRevision.current){
+        setError(String(e));
+        try{
+          const actual=await player.eqRead();
+          if(rev===eqRevision.current){
+            setEq(actual);
+            setFrame(previous=>({...previous,eq:actual}));
+          }
+        }catch{}
+      }
+    }finally{eqInFlight.current--}
+  },[]);
+  return {frame,eq,eqOverload:!!frame.eq_overload,updateEq,error,busy,act,manual,options,settings,installUpdate,step:(back:boolean)=>act(()=>step(frame,back))};
 }

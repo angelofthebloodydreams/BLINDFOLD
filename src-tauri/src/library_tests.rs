@@ -302,5 +302,55 @@ fn scan_progress_cancel_error_and_retry_keep_existing_lists() {
     );
 }
 
+#[test]
+fn scan_13_files_progresses_past_reading_zero() {
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp = Temp(
+        std::env::temp_dir().join(format!("blindfold-scan13-{}-{stamp}", std::process::id())),
+    );
+    let root = temp.0.join("music13");
+    fs::create_dir_all(&root).unwrap();
+    let fixtures = [
+        ("flac", include_bytes!("../tests/fixtures/sample.flac").as_slice()),
+        ("mp3", include_bytes!("../tests/fixtures/sample.mp3").as_slice()),
+        ("wav", include_bytes!("../tests/fixtures/sample.wav").as_slice()),
+    ];
+    for idx in 0..13 {
+        let (ext, bytes) = fixtures[idx % fixtures.len()];
+        fs::write(root.join(format!("track_{idx:02}.{ext}")), bytes).unwrap();
+    }
+
+    let db_path = temp.0.join("library.sqlite");
+    db::initialize(&db_path).unwrap();
+    let library = Library::new(db_path);
+    let events = std::sync::Mutex::new(Vec::new());
+    library
+        .begin_scan()
+        .unwrap()
+        .run(vec![root], |event| events.lock().unwrap().push(event));
+
+    let events = events.into_inner().unwrap();
+    let saw_reading_zero = events.iter().any(|ev| {
+        matches!(
+            ev,
+            ScanEvent::Progress {
+                stage: ScanStage::Reading,
+                processed: 0,
+                total: Some(13),
+                found: 13
+            }
+        )
+    });
+    assert!(saw_reading_zero, "expected initial Reading 0/13 progress event");
+    let completed = events.iter().find_map(|ev| match ev {
+        ScanEvent::Completed { report } => Some(report.processed),
+        _ => None,
+    });
+    assert_eq!(completed, Some(13));
+}
+
 #[path = "library_evolution_tests.rs"]
 mod evolution;

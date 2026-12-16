@@ -9,6 +9,60 @@ fn empty_engine_rejects_play_and_invalid_volume() {
 }
 
 #[test]
+fn engine_eq_defaults_updates_and_rejects_invalid_params() {
+    let mut engine = RodioEngine::default();
+    assert_eq!(engine.eq_params(), crate::eq::EqParams::default());
+    assert!(engine.eq_params().bypass);
+    assert!(!engine.snapshot().eq_overload);
+
+    let updated = crate::eq::EqParams {
+        bypass: false,
+        preamp_db: -3.5,
+        bands: [-2.0, 0.0, 3.5, 2.5, 0.0],
+    };
+    assert_eq!(engine.set_eq(updated).unwrap(), updated);
+    assert_eq!(engine.eq_params(), updated);
+    assert_eq!(engine.snapshot().eq, updated);
+
+    let invalid = crate::eq::EqParams {
+        bands: [15.0, 0.0, 0.0, 0.0, 0.0],
+        ..updated
+    };
+    assert!(engine.set_eq(invalid).is_err());
+    assert_eq!(engine.eq_params(), updated);
+
+    engine.eq.record_overload();
+    assert!(engine.snapshot().eq_overload);
+    engine.control(Action::Stop).unwrap();
+    assert!(!engine.snapshot().eq_overload);
+}
+
+#[test]
+fn eq_and_tap_pipeline_processes_decoded_fixture_and_seeks() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample.wav");
+    let decoder = Decoder::try_from(File::open(&path).unwrap()).unwrap();
+    let eq_shared = std::sync::Arc::new(crate::eq::EqShared::new(crate::eq::EqParams {
+        bypass: false,
+        preamp_db: -3.0,
+        bands: [4.0, 1.5, 6.0, -2.0, 3.0],
+    }));
+    let capture = std::sync::Arc::new(crate::analysis::Capture::default());
+    let mut pipeline = crate::analysis::Tap::new(
+        crate::eq::EqSource::new(decoder, eq_shared),
+        capture,
+    );
+
+    let first_chunk: Vec<f32> = pipeline.by_ref().take(512).collect();
+    assert_eq!(first_chunk.len(), 512);
+    assert!(first_chunk.iter().all(|s| s.is_finite()));
+
+    pipeline.try_seek(Duration::from_millis(100)).unwrap();
+    let after_seek: Vec<f32> = pipeline.take(512).collect();
+    assert_eq!(after_seek.len(), 512);
+    assert!(after_seek.iter().all(|s| s.is_finite()));
+}
+
+#[test]
 fn decode_local_formats() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     for ext in ["flac", "mp3", "wav"] {

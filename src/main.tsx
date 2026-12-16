@@ -18,6 +18,7 @@ import './atmospheres/vista.css';
 import './ui/orbital.css';
 import './ui/catalog-surfaces.css';
 import './ui/studio.css';
+import './ui/eq.css';
 import './ui/motion.css';
 import {useVista} from './ui/Vista';
 import {AtmosphereBackdrop} from './atmospheres/Backdrop';
@@ -29,6 +30,7 @@ import {Visualizer} from './Visualizer';
 
 import {PlayerLayout} from './ui/PlayerLayout';
 import {AudioOutput, NowPlaying, PlaybackControls} from './ui/PlaybackView';
+import {EqSettings} from './ui/EqSettings';
 
 function App(){
   const {manifest,variants}=useAtmosphere();
@@ -38,7 +40,7 @@ function App(){
   const [visualSettings,setVisualSettings]=useState<HTMLDivElement|null>(null);
   const [,updateLanguage]=useState(0);useEffect(()=>{const update=()=>updateLanguage(v=>v+1);window.addEventListener('language-change',update);return()=>window.removeEventListener('language-change',update)},[]);
   const [systemError,setSystemError]=useState('');
-  const {frame,error,busy,act,manual,settings,options,step,installUpdate}=useTransport();
+  const {frame,eq,eqOverload,updateEq,error,busy,act,manual,settings,options,step,installUpdate}=useTransport();
   useEffect(()=>{
     function key(e:KeyboardEvent){
       if(e.repeat || e.ctrlKey || e.shiftKey || (e.target instanceof Element && e.target.closest("input,select,button,textarea,dialog")))return;
@@ -91,9 +93,9 @@ function App(){
       brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small>{manifest.layout.preset==='cybercore' && <b className="model-plate">{manifest.identity.name}</b>}</div>,
       libraryTools:<div id="library-tools" ref={setLibraryTools}/>,
       settings:<ThemeSettings dialog={settingsDialog} installUpdate={installUpdate} paused={!!frame.minimized} visualRef={setVisualSettings}
-        audio={<label>{tr("Устройство вывода")}<select aria-label={tr("Устройство вывода")} disabled={busy} value={output} onFocus={()=>void refreshDevices()}
+        audio={<><label>{tr("Устройство вывода")}<select aria-label={tr("Устройство вывода")} disabled={busy} value={output} onFocus={()=>void refreshDevices()}
           onChange={e=>{const id=e.target.value;void act(async()=>{const next=await invoke<Frame>("set_output",{id});localStorage.setItem("blindfold.output",id);setOutput(id);return next})}}>
-          <option value="">{tr("Системное устройство")}</option><option value="wasapi-exclusive">WASAPI Exclusive · 24/96</option>{devices.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}/>,
+          <option value="">{tr("Системное устройство")}</option><option value="wasapi-exclusive">WASAPI Exclusive · 24/96</option>{devices.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><EqSettings value={eq} overload={eqOverload} onChange={next=>void updateEq(next)}/></>}/>,
       openFile:<button disabled={busy} onClick={()=>manual(player.open)}>{tr("＋ Открыть файл")}</button>,
       windowControls:<WindowBar variant={variants.windowControls}/>,
       library:<Library toolbarHost={libraryTools} queuePanel={manifest.layout.preset==='cybercore'} busy={busy} current={id??null} minimized={!!frame.minimized}

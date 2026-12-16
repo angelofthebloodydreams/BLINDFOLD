@@ -34,6 +34,8 @@ pub struct Snapshot {
     pub(crate) playing: bool,
     pub(crate) position: f64,
     volume: f32,
+    eq: crate::eq::EqParams,
+    eq_overload: bool,
 }
 impl Snapshot {
     pub fn duration(&self) -> Option<f64> {self.track.as_ref().and_then(|t|t.duration)}
@@ -60,6 +62,7 @@ pub struct RodioEngine {
     pub cover: Option<i64>,
     pub title: Option<String>,
     pub capture: std::sync::Arc<crate::analysis::Capture>,
+    eq: std::sync::Arc<crate::eq::EqShared>,
     output_id: String,
     lost: std::sync::Arc<std::sync::atomic::AtomicBool>,
     resume_at: Option<f64>,
@@ -78,6 +81,7 @@ impl Default for RodioEngine {
             cover: None,
             title: None,
             capture: Default::default(),
+            eq: Default::default(),
             output_id: if std::env::var_os("BLINDFOLD_EXCLUSIVE_96").as_deref()
                 == Some(std::ffi::OsStr::new("1"))
             {
@@ -164,6 +168,7 @@ impl RodioEngine {
         let mut next = Self {
             output_id: id.to_owned(),
             volume: self.volume,
+            eq: self.eq.clone(),
             ..Default::default()
         };
         next.open_output()?;
@@ -217,7 +222,9 @@ impl RodioEngine {
         player.pause();
         player.set_volume(self.volume);
         self.capture = Default::default();
-        player.append(crate::analysis::Tap::new(source, self.capture.clone()));
+        self.eq.reset_overload();
+        let eq_source = crate::eq::EqSource::new(source, self.eq.clone());
+        player.append(crate::analysis::Tap::new(eq_source, self.capture.clone()));
         self.player = Some(player);
         self.path = Some(path);
         self.track = Some(track);
@@ -237,6 +244,12 @@ impl RodioEngine {
     pub fn starts_new_listen(&self) -> bool {
         self.resume_at.is_none() && self.player.as_ref().is_none_or(|p|p.empty())
     }
+    pub fn eq_params(&self) -> crate::eq::EqParams {
+        self.eq.get()
+    }
+    pub fn set_eq(&self, params: crate::eq::EqParams) -> Result<crate::eq::EqParams, String> {
+        self.eq.set(params)
+    }
 }
 impl AudioEngine for RodioEngine {
     fn open(&mut self, path: PathBuf) -> Result<(), String> {
@@ -254,6 +267,7 @@ impl AudioEngine for RodioEngine {
             Action::Stop => {
                 self.player = None;
                 self.resume_at = None;
+                self.eq.reset_overload();
             }
             Action::Play => {
                 if self.resume_at.is_some() {
@@ -330,6 +344,8 @@ impl AudioEngine for RodioEngine {
             seekable: p.is_some_and(|p| !p.empty())
                 && self.track.as_ref().and_then(|t| t.duration).is_some(),
             volume: self.volume,
+            eq: self.eq.get(),
+            eq_overload: self.eq.is_overloaded(),
             playing: p.is_some_and(|p| !p.empty() && !p.is_paused()),
             position: p.map_or(self.resume_at.unwrap_or(0.0), |p| {
                 if p.empty() {

@@ -7,6 +7,7 @@ mod db;
 mod migration;
 mod file_identity;
 mod catalog;
+mod eq;
 mod exclusive;
 mod ipc;
 mod library;
@@ -19,6 +20,25 @@ mod search;
 mod playlists;
 mod updates;
 use tauri::{Emitter, Manager};
+
+#[cfg(any(debug_assertions, test))]
+fn verify_isolated_data_dir(
+    actual: &std::path::Path,
+    expected: Option<&std::ffi::OsStr>,
+) -> Result<(), String> {
+    if let Some(expected_dir) = expected {
+        let expected_path = std::path::Path::new(expected_dir);
+        if actual != expected_path {
+            return Err(format!(
+                "Isolated dev data dir mismatch: expected {}, got {}",
+                expected_path.display(),
+                actual.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), tauri::Error> {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -34,6 +54,12 @@ fn main() -> Result<(), tauri::Error> {
                 .and_then(|w| media::bind(w, app.handle().clone()).map_err(|e| e.to_string()));
             app.manage(media::Media(controls));
             let directory = app.path().app_local_data_dir()?;
+            #[cfg(debug_assertions)]
+            verify_isolated_data_dir(
+                &directory,
+                std::env::var_os("BLINDFOLD_EXPECT_LOCAL_DATA_DIR").as_deref(),
+            )
+            .map_err(std::io::Error::other)?;
             std::fs::create_dir_all(&directory)?;
             let path = directory.join("library.sqlite");
             db::initialize(&path).map_err(std::io::Error::other)?;
@@ -67,6 +93,8 @@ fn main() -> Result<(), tauri::Error> {
             media::media_status,
             output::outputs,
             ipc::set_output,
+            ipc::eq_state,
+            ipc::set_eq,
             collections::lists,
             collections::list_tracks,
             collections::edit_list,
@@ -93,4 +121,20 @@ fn main() -> Result<(), tauri::Error> {
             ipc::play_library_track
         ])
         .run(tauri::generate_context!())
+}
+
+#[cfg(test)]
+mod isolation_tests {
+    use super::verify_isolated_data_dir;
+    use std::{ffi::OsStr, path::Path};
+
+    #[test]
+    fn isolated_data_dir_guard_blocks_mismatch_and_allows_match() {
+        let prod = Path::new(r"C:\Users\test\AppData\Local\audio.blindfold.player");
+        let isolated = Path::new(r"C:\Users\test\AppData\Local\audio.blindfold.player.eq-dev");
+
+        assert!(verify_isolated_data_dir(prod, None).is_ok());
+        assert!(verify_isolated_data_dir(isolated, Some(isolated.as_os_str())).is_ok());
+        assert!(verify_isolated_data_dir(prod, Some(OsStr::new(isolated))).is_err());
+    }
 }

@@ -312,5 +312,22 @@
   "Приближение изображения": "Wallpaper magnification",
   "Размер и видимость пузырьков": "Bubble size and visibility",
   "Световые узоры на воде": "Caustics on the water",
-  "Свой фон": "Custom background"
+  "Свой фон": "Custom background",
+  "Эквалайзер": "Equalizer",
+  "EQ активен": "EQ active",
+  "Включить EQ": "Enable EQ",
+  "Включить Bypass": "Enable Bypass",
+  "Пресет": "Preset",
+  "Пользовательский": "Custom",
+  "Бас · 80 Гц": "Bass · 80 Hz",
+  "250 Гц": "250 Hz",
+  "1 кГц": "1 kHz",
+  "4 кГц": "4 kHz",
+  "Верх · 10 кГц": "Treble · 10 kHz",
+  "Перегруз EQ": "EQ overload",
+  "пик после эквалайзера превысил 0 дБ. Уменьшите Preamp или усиление полос.": "post-EQ peak exceeded 0 dB. Lower Preamp or band gain.",
+  "Сбросить EQ": "Reset EQ",
+  "Ошибка состояния EQ": "EQ state error",
+  "preamp_db вне допустимого диапазона": "preamp_db out of allowed range",
+  "Усиление полосы EQ вне допустимого диапазона": "EQ band gain out of allowed range"
 }

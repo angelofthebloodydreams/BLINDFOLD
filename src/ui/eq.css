@@ -1,0 +1,187 @@
+#player-settings .eq-panel {
+  margin: 12px 0 4px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  min-width: 0;
+}
+
+#player-settings .eq-panel legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#player-settings .eq-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#player-settings .eq-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+#player-settings .eq-panel[data-bypass="true"] .eq-status {
+  background: transparent;
+  opacity: 0.82;
+}
+
+#player-settings .eq-bypass-toggle {
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+#player-settings .eq-panel .eq-preset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 8px;
+  padding-block: 4px;
+}
+
+#player-settings .eq-sliders {
+  display: grid;
+  gap: 6px;
+}
+
+#player-settings .eq-row {
+  display: grid;
+  grid-template-columns: minmax(98px, 1.15fr) minmax(96px, 1.35fr) 68px;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+}
+
+#player-settings .eq-preamp {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--edge);
+}
+
+#player-settings .eq-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#player-settings .eq-panel .eq-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+#player-settings .eq-panel .eq-row output {
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+#player-settings .eq-panel[data-bypass="true"] .eq-sliders {
+  opacity: 0.84;
+}
+
+#player-settings .eq-overload {
+  margin: 10px 0 2px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid #d95c48;
+  background: color-mix(in srgb, #d95c48 16%, var(--surface));
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+#player-settings .eq-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+#player-settings .eq-actions button {
+  margin: 0;
+}
+
+#player-settings .eq-panel :is(button, select, input[type="range"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[data-surface="aero"] #player-settings .eq-panel {
+  border-color: #4f8ea455;
+  background: linear-gradient(155deg, #f3feffcf, #d8f4fccc);
+  box-shadow: inset 0 1px 1px #fff;
+}
+
+[data-surface="aero"] #player-settings .eq-panel .eq-bypass-toggle,
+[data-surface="aero"] #player-settings .eq-panel .eq-actions button {
+  background: var(--polish);
+  color: #0a364c;
+  border: 1px solid #ecffffad;
+  border-radius: 7px;
+  box-shadow: var(--glass-shadow);
+}
+
+[data-surface="aero"] #player-settings .eq-panel .eq-bypass-toggle[aria-pressed="true"] {
+  background: linear-gradient(#eaffffd6, #80d7e980 50%, #53b6cc75 51%, #8ae0e08c), var(--accent);
+  box-shadow: inset 0 0 6px #fff, 0 1px 5px #17637e66;
+}
+
+html[data-surface="cybercore"] #player-settings .eq-panel {
+  border-color: #56709a;
+  background: var(--cyber-lcd);
+  box-shadow: var(--cyber-recess);
+}
+
+html[data-surface="cybercore"] #player-settings .eq-panel legend,
+html[data-surface="cybercore"] #player-settings .eq-panel output {
+  color: #bce5ff;
+  font-family: Consolas, monospace;
+}
+
+html[data-surface="cybercore"] #player-settings .eq-panel .eq-row input[type="range"] {
+  appearance: none;
+  height: 8px;
+  border: 1px solid #416bad;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #61d7ff, #327fff var(--fill), #051639 var(--fill));
+  box-shadow: inset 0 1px 2px #00102c99;
+}
+
+html[data-surface="cybercore"] #player-settings .eq-panel .eq-row input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1px solid #6983ae;
+  background: linear-gradient(110deg, #fff, #a2b3cd 43%, #ebf7ff 62%, #7d92ac);
+  box-shadow: 0 1px 3px #000927;
+}
+
+@media (max-width: 640px), (max-height: 560px) {
+  #player-settings .eq-panel {
+    padding: 8px 10px;
+    margin-top: 8px;
+  }
+
+  #player-settings .eq-row {
+    grid-template-columns: minmax(86px, 1fr) minmax(84px, 1.35fr) 62px;
+    gap: 6px;
+    min-height: 24px;
+    font-size: 12.5px;
+  }
+}
