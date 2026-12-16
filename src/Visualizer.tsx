@@ -9,6 +9,7 @@ import {useAppearanceSettings,useAsciiSettings,useAtmosphere} from './atmosphere
 import {asciiPalettes} from './atmospheres/overrides';
 import {scene,modes,symbols,type Mode,type Frame,type Bitmap} from "./scenes";
 import {cyberGlyphs,cyberInks,cyberScene,isCyberMode,updateCobaltPeaks} from './cyberScenes';
+import {SpectrumSmoother} from './visualSmoothing';
 const silentFrame:Frame={spectrum:Array(64).fill(0),wave:Array.from({length:64},()=>[0,0])};
 export function Visualizer({settingsHost,playing,minimized, track,coverId}: {settingsHost:HTMLDivElement|null;playing:boolean; minimized:boolean; track:string;coverId:number|null}) {
   const active=useAtmosphere();
@@ -38,6 +39,7 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
   const canvas=useRef<HTMLCanvasElement>(null);
   const panel=useRef<HTMLElement>(null);
   const last=useRef<Frame|null>(null);
+  const smoother=useRef(new SpectrumSmoother());
   const drawLoop=useRef<{draw:()=>void; visibility:()=>void}|null>(null);
   const visualRequest=useRef<Promise<Frame|null>|null>(null);
   useEffect(()=>{
@@ -53,7 +55,7 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
       document.removeEventListener('blindfold-theme',draw);
     };
   },[]);
-  useEffect(()=>{last.current=null},[track]);
+  useEffect(()=>{last.current=null;smoother.current.reset()},[track]);
   useEffect(()=>{
     const el=canvas.current;
     if(!el || minimized || mode==='Выкл') return;
@@ -137,11 +139,11 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
       try{
         visualRequest.current??=invoke<Frame|null>('visual_frame').finally(()=>{visualRequest.current=null});
         const frame=await visualRequest.current;
-        if(active && frame && !document.hidden){const previous=last.current;
-          frame.spectrum=frame.spectrum.map((v,i)=>Math.min(1,gain*v)*(1-smooth)+(previous?.spectrum[i]??Math.min(1,gain*v))*smooth);
-          frame.wave=frame.wave.map(([a,b])=>[Math.max(-1,a*gain),Math.min(1,b*gain)]);
-          const now=performance.now(),dt=Math.min(.25,(now-previousTime)/1000);
+        if(active && frame && !document.hidden){
+          const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-previousTime)/1000));
           previousTime=now;
+          frame.spectrum=smoother.current.step(frame.spectrum,gain,smooth,dt);
+          frame.wave=frame.wave.map(([a,b])=>[Math.max(-1,a*gain),Math.min(1,b*gain)]);
           updateCobaltPeaks(peaks,frame.spectrum,dt);
           phase.current+=Math.max(...frame.spectrum)*2.4*dt;last.current=frame;draw();setError('')}
       }catch(e){if(active)setError(String(e))}

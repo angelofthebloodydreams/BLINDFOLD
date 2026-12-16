@@ -187,8 +187,8 @@ pub async fn visual_frame(
     state: State<'_, Engine>,
     analyzer: State<'_, crate::analysis::Analyzer>,
 ) -> Result<Option<crate::analysis::VisualFrame>, String> {
-    let samples = locked(&state)?.capture.request();
-    Ok(samples.map(|(samples, hz)| analyzer.frame(samples, hz)))
+    let batch = locked(&state)?.capture.request_overlapping();
+    Ok(batch.map(|b| analyzer.frame_batch(&b)))
 }
 
 #[tauri::command]

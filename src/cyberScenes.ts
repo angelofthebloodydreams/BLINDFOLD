@@ -14,6 +14,35 @@ export const cyberGlyphs = {'COBALT SPECTRUM':'─=■━','DIGITAL PULSE':'·:+
 
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));
 const spectrumLevel=(value:number)=>Math.sqrt(clamp(value));
+const cobaltBassEdges=[0,6,10,14,16,18,20,22] as const;
+
+function canonicalCount(totalBands:number) {
+  return totalBands<24 ? totalBands : cobaltBassEdges.length-1+Math.ceil((totalBands-22)/2);
+}
+
+function canonicalStart(index:number,totalBands:number) {
+  const bassCount=cobaltBassEdges.length-1;
+  if(totalBands<24)return index;
+  return index<bassCount ? cobaltBassEdges[index] : 22+(index-bassCount)*2;
+}
+
+function canonicalEnd(index:number,totalBands:number) {
+  const bassCount=cobaltBassEdges.length-1;
+  if(totalBands<24)return index+1;
+  return index<bassCount ? cobaltBassEdges[index+1] : Math.min(totalBands,22+(index-bassCount+1)*2);
+}
+
+/** Merge unresolvable narrow low-frequency bands into FFT-resolvable COBALT bars. */
+export function cobaltBarCount(columns:number,totalBands:number) {
+  return Math.min(canonicalCount(totalBands),Math.max(1,Math.floor(columns/3)));
+}
+
+export function cobaltBandRange(bar:number,bars:number,totalBands:number):[number,number] {
+  const total=canonicalCount(totalBands);
+  const first=Math.floor(bar*total/bars);
+  const last=Math.max(first,Math.floor((bar+1)*total/bars)-1);
+  return [canonicalStart(first,totalBands),canonicalEnd(last,totalBands)];
+}
 
 export function updateCobaltPeaks(peaks:Float32Array,bands:readonly number[],elapsed:number) {
   for(let i=0;i<peaks.length;i++){
@@ -24,10 +53,9 @@ export function updateCobaltPeaks(peaks:Float32Array,bands:readonly number[],ela
 export function cyberScene(mode:CyberMode,columns:number,rows:number,frame:Frame,peaks:Float32Array,phase:number,paint:PaintCell) {
   if(mode==='COBALT SPECTRUM'){
     const bands=frame.spectrum;
-    const bars=Math.min(32,Math.max(1,Math.floor(columns/3)),bands.length);
+    const bars=cobaltBarCount(columns,bands.length);
     for(let i=0;i<bars;i++){
-      const start=Math.floor(i*bands.length/bars);
-      const end=Math.floor((i+1)*bands.length/bars);
+      const [start,end]=cobaltBandRange(i,bars,bands.length);
       let level=0,peak=0;
       for(let j=start;j<end;j++){
         level=Math.max(level,spectrumLevel(bands[j]));
