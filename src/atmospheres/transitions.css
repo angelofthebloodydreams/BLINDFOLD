@@ -7,10 +7,94 @@
   animation-timing-function: ease-out;
 }
 
+html[data-transition="wave"]::view-transition-group(root) {
+  animation: none;
+}
+
+html[data-transition="wave"]::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+  mix-blend-mode: normal;
+}
+
+html[data-transition="wave"]::view-transition-new(root) {
+  z-index: 2;
+  mix-blend-mode: normal;
+  animation: bf-wave-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-transition="wave"]::view-transition-group(universe-fx) {
+  animation: none;
+  z-index: 10;
+}
+
+html[data-transition="wave"]::view-transition-old(universe-fx) {
+  display: none;
+}
+
+/* Keep opaque Aero surface behind 68% scenery during radial wave and until DWM Acrylic engages. */
+html[data-transition="wave"][data-surface="aero"],
+html[data-aero-restore][data-surface="aero"] {
+  background-color: var(--surface, #b9edf1);
+}
+
+html[data-transition="wave"]::view-transition-new(universe-fx) {
+  animation: none;
+  opacity: 1;
+}
+
+/* Suspend heavy Vista and Aero blurs/filters during radial ViewTransition, then restore one surface per frame. */
+html[data-transition="wave"] .scenery * {
+  animation-play-state: paused !important;
+}
+
+html[data-transition="wave"] .scenery .landscape {
+  filter: none !important;
+}
+
+html[data-transition="wave"] .vista-layers > div,
+html[data-transition="wave"] [data-bf-material][data-bf-blur="true"],
+html[data-transition="wave"][data-surface="aero"] .redesigned :is(header, footer, .library-nav, .library-content, .visualizer) {
+  backdrop-filter: none !important;
+}
+
+html[data-aero-restore="1"] .vista-layers > :not(.vista-rail),
+html[data-aero-restore="1"][data-surface="aero"] .redesigned :is(header, footer, .library-nav, .library-content, .visualizer) {
+  backdrop-filter: none !important;
+}
+
+html[data-aero-restore="2"] .vista-layers > :is(.vista-listening, .vista-console),
+html[data-aero-restore="2"][data-surface="aero"] .redesigned :is(header, footer, .library-nav, .library-content, .visualizer) {
+  backdrop-filter: none !important;
+}
+
+html[data-aero-restore="3"] .vista-layers > .vista-console,
+html[data-aero-restore="3"][data-surface="aero"] .redesigned :is(header, footer, .library-nav, .library-content, .visualizer) {
+  backdrop-filter: none !important;
+}
+
+html[data-aero-restore="4"][data-surface="aero"] .redesigned :is(header, footer, .library-nav, .library-content, .visualizer) {
+  backdrop-filter: none !important;
+}
+
+@keyframes bf-wave-reveal {
+  from {
+    clip-path: circle(0px at var(--wave-x, 50%) var(--wave-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--wave-r, 1400px) at var(--wave-x, 50%) var(--wave-y, 50%));
+  }
+}
+
+/* end wave reveal */
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(root),
   ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
+  ::view-transition-new(root),
+  ::view-transition-group(universe-fx),
+  ::view-transition-old(universe-fx),
+  ::view-transition-new(universe-fx) {
+    animation: none !important;
   }
 }

@@ -6,14 +6,14 @@ html[data-surface=cybercore] .shell.cyber-layout {
   --dial:clamp(52px,8.3vh,68px);
   --bridge-height:calc(var(--lens-size) + 27px);
   --channel:rgb(51 143 255 / calc(.15 + var(--studio-glow)*.85));
-  --orbital-blue:linear-gradient(#497eed,#174cbd 48%,#052a82 54%,#1152b2 90%,#4587ed);
+  --orbital-blue:linear-gradient(#497eed,#174cbd 48%,#052a82 54%,#4587ed);
   --recess:inset 0 2px 9px #000d29, inset 0 -1px 1px #789ce2;
-  --metal-key:conic-gradient(from 12deg,#7386a3,#f3faff 14%,#8a99af 25%,#eaf2ff 42%,#6e7e98 62%,#fff 82%,#7386a3);
+  --metal-key:url('../assets/cyber/metal-key.png') 0 0 / 100% 100% no-repeat;
   padding:5px 14px 10px;
   gap:0 5px;
   grid-template-columns:clamp(164px,17vw,252px) minmax(0,1fr) calc(var(--panel-width,38%) - 13%) clamp(216px,23vw,320px);
   grid-template-rows:46px clamp(120px,20vh,192px) 34px var(--bridge-height) auto minmax(0,1fr) auto;
-  background:var(--cyber-polish),linear-gradient(110deg,#304460,#bccbe1 9%,#fff 25%,#6f809b 49%,#c0d6f5 76%,#49617f 92%,#cad8ec);
+  background:url('../assets/cyber/shell-bg.png') 0 0 / 100% 100% no-repeat;
   border:2px solid #e3efff;border-radius:32px 17px 37px 18px;
   box-shadow:inset 0 0 0 2px #27344d,inset 0 0 0 4px #dcecff,inset 0 0 8px 6px #253757;
   & > header::before,& > .dock::after,& .now-playing::before {content:none}
@@ -24,8 +24,8 @@ html[data-surface=cybercore] .shell.cyber-layout {
   & .orbital-cap {
     grid-area:1/1/2/-1;margin:0 -6px -2px;border-radius:24px 10px 0 0;
     --bf-base:#b8c6dc;
-    --bf-grain:repeating-linear-gradient(rgb(16 28 52 / calc(var(--studio-titanium)*var(--bf-texture))) 0,transparent 1px 3px);
-    --bf-shine:radial-gradient(ellipse at 44% 0%,rgb(255 255 255 / calc(var(--studio-reflection)*1.2)),transparent 62%);
+    --bf-grain:url('../assets/cyber/scan3.png') repeat;
+    --bf-shine:url('../assets/cyber/orbital-cap-shine.png') 0 0 / 100% 100% no-repeat;
   }
   & > header .brand {padding-left:13px;grid-template-columns:auto auto 1fr;gap:2vw}
   & .brand small {display:none}
@@ -44,13 +44,13 @@ html[data-surface=cybercore] .shell.cyber-layout {
     grid-area:2/2/4/-1;border-radius:clamp(32px,5vw,70px) 22px 32px 20px;
     border:3px solid transparent;background:linear-gradient(#04102a,#000c26) padding-box,var(--chrome-edge) border-box;
     box-shadow:0 1px 1px #f4ffff,0 -1px 1px #233755;
-    --bf-shine:radial-gradient(ellipse 95% 60% at 18% 0%,rgb(113 175 255 / calc(var(--bf-reflection)*2.8*var(--studio-reflection))),transparent 87%);
-    --bf-film:radial-gradient(ellipse at 80% 90%,rgb(0 59 187 / calc(.16 + var(--studio-lcd)*.7)),transparent 72%),var(--glass-well);
+    --bf-shine:url('../assets/cyber/orbital-lcd-shine.png') 0 0 / 100% 100% no-repeat;
+    --bf-film:url('../assets/cyber/orbital-lcd-film.png') 0 0 / 100% 100% no-repeat;
   }
   & .orbital-lcd::after {box-shadow:var(--recess),inset 0 -4px 13px #014e9445}
   & .dock .now-playing > .cover {
     border:5px solid transparent;border-radius:40px 14px 37px 15px;overflow:hidden;
-    background:radial-gradient(ellipse at 12% 98%,#126dff,transparent 38%) padding-box,
+    background:url('../assets/cyber/cover-glow.png') 0 0 / 100% 100% no-repeat padding-box,
       var(--machined) padding-box,var(--chrome-edge) border-box;
     padding:5px;display:grid;place-items:center;container-type:size;
   }
@@ -85,8 +85,7 @@ html[data-surface=cybercore] .shell.cyber-layout {
   }
   & .transport-buttons button:nth-child(n) {
     grid-column:auto;display:grid;place-items:center;padding:0;line-height:1;width:var(--key);height:var(--key);border-radius:50%;border:2px solid transparent;
-    background:repeating-radial-gradient(circle,rgb(255 255 255 / calc(var(--studio-mechanical)*76/255)) 0,transparent 1px 2px) padding-box,
-      var(--metal-key) padding-box,var(--chrome-edge) border-box;
+    background:var(--metal-key) padding-box,var(--chrome-edge) border-box;
     color:#071733;box-shadow:inset 0 1px 1px white,inset 0 calc(-4px * var(--studio-bevel)) 3px #273d6199,0 0 0 1px #0d213f,0 0 0 3px #e2efff,0 0 0 4px #40516e,0 3px 5px 2px #071532;
     text-shadow:0 1px 1px white;
   }
@@ -120,7 +119,7 @@ html[data-surface=cybercore] .shell.cyber-layout {
   & .library-status {font:11px/1.25 'Segoe UI',sans-serif;text-wrap:balance;margin:4px 0}
   & .volume-dial {width:var(--dial);height:var(--dial);box-shadow:0 0 0 1px #eff7ff,0 0 0 3px #213450,0 2px 4px 3px #09183177}
   & .volume-readout strong {border-radius:6px;font:17px Consolas,monospace;color:#dcfaff}
-  & .volume-dial .dial-face {position:absolute;--bf-grain:repeating-radial-gradient(circle,rgb(255 255 255 / calc(var(--bf-texture)*var(--studio-mechanical)*2)) 0,transparent 1px 3px);--bf-shine:linear-gradient(140deg,#ffffff66,transparent 48%)}
+  & .volume-dial .dial-face {position:absolute;--bf-grain:url('../assets/cyber/rings.png') 0 0 / 100% 100% no-repeat;--bf-shine:linear-gradient(140deg,#ffffff66,transparent 48%)}
   & .dial-needle::before {height:16%;width:7%;border-radius:50%;top:6%;background:#00173c;box-shadow:0 1px white,0 0 2px var(--channel)}
 
   /* One recessed lower bay with shared seams. */
@@ -128,7 +127,7 @@ html[data-surface=cybercore] .shell.cyber-layout {
     grid-area:5/1/7/-1;border-radius:36px 12px 30px 15px;
     background:#061534;box-shadow:0 0 0 2px #182b4c,0 0 0 3px #deeaff;
     --bf-shine:linear-gradient(#427cff1a,transparent 14%);
-    --bf-film:radial-gradient(ellipse at 100% 120%,rgb(21 87 189 / calc(var(--studio-cobalt)*.85)),transparent 64%),linear-gradient(#1b3663,#0b1f44 19%,#091731 85%,#123572);
+    --bf-film:url('../assets/cyber/orbital-well-film.png') 0 0 / 100% 100% no-repeat;
   }
   & .orbital-well::after {opacity:calc(var(--bf-opacity) + min((.5 - var(--studio-poly))*.8,(.5 - var(--studio-poly))*.1));box-shadow:inset 0 4px 12px #000b20, inset 0 -3px 9px #0c356d}
   & :is(.library-content,.library-nav,.queue-monitor,#library-tools) {background:transparent;border:0;box-shadow:none;border-radius:0}

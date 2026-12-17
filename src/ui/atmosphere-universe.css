@@ -1,0 +1,392 @@
+.universe-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  user-select: none;
+  overflow: hidden;
+  view-transition-name: universe-fx;
+}
+
+.universe-overlay:not([data-phase="idle"]) {
+  pointer-events: none;
+}
+
+.universe-overlay[data-phase="clearing"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.universe-overlay[data-phase="pop"] .universe-scrim {
+  background: transparent;
+}
+
+.universe-overlay[data-phase="pop"] :is(.universe-close, .universe-orbit-ring),
+.universe-overlay[data-phase="pop"] .universe-bubble[data-popping="false"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.universe-overlay[data-phase="pop"] .universe-bubble[data-popping="true"] .universe-caption {
+  opacity: 0;
+  transition: opacity 40ms ease-out;
+}
+
+.universe-overlay[data-phase="pop"] .universe-bubble[data-popping="true"] .universe-orb-shell {
+  animation: universe-bubble-pop 75ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.universe-scrim {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 2vw, 24px);
+  /* Light tint only — real player underneath remains clearly visible and sharp */
+  background: radial-gradient(circle at 50% 50%, rgba(4, 10, 22, 0.14) 0%, rgba(4, 10, 22, 0.34) 100%);
+}
+
+html[data-theme] .universe-overlay button.universe-close {
+  position: absolute;
+  top: 50px;
+  right: 16px;
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  background: rgba(8, 16, 32, 0.56);
+  color: #f6fbff;
+  font-size: 23px;
+  line-height: 1;
+  padding: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 16px rgba(0, 0, 0, 0.42);
+  transition: background-color 150ms ease, transform 150ms ease, border-color 150ms ease;
+}
+
+html[data-theme] .universe-overlay button.universe-close:is(:hover, :focus-visible) {
+  background: rgba(14, 28, 56, 0.8);
+  border-color: rgba(255, 255, 255, 0.84);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 20px rgba(0, 0, 0, 0.48);
+  transform: scale(1.06);
+  outline: 2px solid #9ae9ff;
+  outline-offset: 2px;
+}
+
+.universe-stage {
+  --stage-span: min(550px, 78vw, 76dvh);
+  --orbit-radius: calc(var(--stage-span) * 0.375);
+  --bubble-size: clamp(82px, calc(var(--stage-span) * 0.25), 136px);
+  position: relative;
+  width: var(--stage-span);
+  height: var(--stage-span);
+  display: grid;
+  place-items: center;
+}
+
+.universe-orbit-ring {
+  position: absolute;
+  width: calc(var(--orbit-radius) * 2.15);
+  height: calc(var(--orbit-radius) * 2.15);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.universe-ring-main {
+  fill: none;
+  stroke: rgba(226, 246, 255, 0.32);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 7;
+}
+
+/* Frontal 2D orbit (no perspective tilt) */
+.universe-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  animation: universe-orbit-spin 64s linear infinite;
+}
+
+.universe-node {
+  position: absolute;
+  left: calc(var(--slot-x) * var(--orbit-radius));
+  top: calc(var(--slot-y) * var(--orbit-radius));
+  transform: translate(-50%, -50%);
+  animation: universe-node-counter 64s linear infinite;
+}
+
+.universe-stage:has(.universe-bubble:hover, .universe-bubble:focus-visible) :is(.universe-orbit, .universe-node) {
+  animation-play-state: paused;
+}
+
+html[data-theme] .universe-overlay button.universe-bubble,
+html[data-theme] .universe-overlay button.universe-bubble:is(:hover, :focus-visible, :active, [aria-pressed="true"], [data-active="true"]) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 6px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  box-shadow: none;
+  color: #f4f9ff;
+  cursor: pointer;
+}
+
+html[data-theme] .universe-overlay button.universe-bubble:focus-visible {
+  outline: 2px solid #aef0ff;
+  outline-offset: 4px;
+}
+
+.universe-orb-shell {
+  position: relative;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.universe-bubble:hover .universe-orb-shell,
+.universe-bubble:focus-visible .universe-orb-shell {
+  transform: scale(1.07);
+}
+
+.universe-bubble[data-active="true"] .universe-orb-shell {
+  transform: scale(1.08);
+}
+
+.universe-bubble[data-active="true"] .universe-orb-shell::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px dashed rgba(242, 252, 255, 0.88);
+  box-shadow: 0 0 18px rgba(145, 228, 255, 0.5);
+}
+
+.universe-orb {
+  --glass-a: rgba(185, 232, 255, 0.44);
+  --glass-b: rgba(120, 175, 255, 0.16);
+  --glass-rim: rgba(235, 250, 255, 0.82);
+  --motif-main: rgba(245, 252, 255, 0.94);
+  --motif-soft: rgba(220, 244, 255, 0.5);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 51% 49% 52% 48% / 49% 52% 48% 51%;
+  border: 1.5px solid var(--glass-rim);
+  background:
+    radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.18) 22%, transparent 52%),
+    radial-gradient(circle at 72% 78%, var(--glass-a) 0%, var(--glass-b) 56%, rgba(6, 14, 28, 0.32) 100%),
+    conic-gradient(from 35deg, rgba(160, 240, 255, 0.18), rgba(255, 195, 235, 0.18), rgba(190, 255, 220, 0.16), rgba(155, 200, 255, 0.2), rgba(160, 240, 255, 0.18));
+  box-shadow:
+    inset 0 2px 12px rgba(255, 255, 255, 0.66),
+    inset 0 -10px 20px var(--glass-a),
+    0 12px 28px rgba(2, 8, 22, 0.5),
+    0 0 24px var(--glass-b);
+  animation: universe-bubble-morph var(--breath-duration, 8s) ease-in-out var(--breath-delay, 0s) infinite alternate;
+  will-change: border-radius;
+}
+
+/* Atmosphere character skins */
+.universe-bubble[data-atmosphere="aero"] .universe-orb {
+  --glass-a: rgba(96, 232, 240, 0.54);
+  --glass-b: rgba(34, 178, 196, 0.28);
+  --glass-rim: rgba(206, 255, 254, 0.88);
+  --motif-main: #efffff;
+  --motif-soft: rgba(154, 248, 252, 0.6);
+}
+
+.universe-bubble[data-atmosphere="cybercore"] .universe-orb {
+  --glass-a: rgba(48, 126, 255, 0.6);
+  --glass-b: rgba(14, 52, 168, 0.44);
+  --glass-rim: rgba(196, 226, 255, 0.88);
+  --motif-main: #9beaff;
+  --motif-soft: rgba(148, 196, 255, 0.62);
+}
+
+.universe-bubble[data-atmosphere="terminal"] .universe-orb {
+  --glass-a: rgba(72, 206, 112, 0.52);
+  --glass-b: rgba(12, 88, 38, 0.42);
+  --glass-rim: rgba(168, 255, 192, 0.84);
+  --motif-main: #8effb0;
+  --motif-soft: rgba(124, 240, 156, 0.52);
+}
+
+.universe-bubble[data-atmosphere="default"] .universe-orb {
+  --glass-a: rgba(196, 208, 220, 0.46);
+  --glass-b: rgba(72, 84, 98, 0.36);
+  --glass-rim: rgba(235, 240, 246, 0.82);
+  --motif-main: #f4f7fa;
+  --motif-soft: rgba(218, 226, 235, 0.52);
+}
+
+.universe-bubble[data-atmosphere="custom"] .universe-orb {
+  --glass-a: rgba(216, 146, 255, 0.46);
+  --glass-b: rgba(104, 214, 202, 0.3);
+  --glass-rim: rgba(242, 236, 255, 0.84);
+  --motif-main: #f8f4ff;
+  --motif-soft: rgba(214, 238, 255, 0.56);
+}
+
+.universe-glass-svg {
+  width: 96%;
+  height: 96%;
+  overflow: visible;
+}
+
+.universe-glass-specular { stroke: rgba(255, 255, 255, 0.86); }
+.universe-glass-glint { fill: rgba(255, 255, 255, 0.9); }
+.universe-glass-caustic { stroke: var(--glass-rim); opacity: 0.78; }
+.universe-motif-stroke { stroke: var(--motif-main); }
+.universe-motif-soft { stroke: var(--motif-soft); }
+.universe-motif-fill { fill: var(--motif-main); }
+.universe-motif-soft-fill { fill: var(--motif-soft); }
+
+/* Single luminous watery wave rim riding on the ViewTransition boundary */
+.universe-wave-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.universe-wave-rim {
+  position: fixed;
+  left: var(--wave-x, 50%);
+  top: var(--wave-y, 50%);
+  width: calc(var(--wave-r, 1200px) * 2);
+  height: calc(var(--wave-r, 1200px) * 2);
+  border-radius: 50%;
+  border: 4px solid rgba(215, 246, 255, 0.92);
+  box-shadow:
+    0 0 10px 1px rgba(115, 214, 255, 0.6),
+    inset 0 0 8px 1px rgba(190, 242, 255, 0.48);
+  will-change: transform, opacity;
+  animation: universe-rim-expand 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-play-state: paused;
+}
+
+html[data-wave-ready="true"] .universe-wave-rim {
+  animation-play-state: running;
+}
+
+.universe-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(5, 11, 24, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+  white-space: nowrap;
+}
+
+.universe-name {
+  font-size: clamp(12px, 1.45vw, 14px);
+  font-weight: 600;
+  color: #f4f9ff;
+}
+
+.universe-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #061826;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@keyframes universe-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes universe-node-counter {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(-360deg); }
+}
+
+@keyframes universe-bubble-morph {
+  0% { border-radius: 52% 48% 51% 49% / 49% 53% 47% 51%; }
+  50% { border-radius: 48% 52% 49% 51% / 53% 48% 52% 47%; }
+  100% { border-radius: 51% 49% 53% 47% / 48% 51% 49% 52%; }
+}
+
+@keyframes universe-rim-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes universe-bubble-pop {
+  0% { transform: scale(1.06); opacity: 1; }
+  45% { transform: scale(0.8); opacity: 0.95; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+.universe-entry {
+  width: 100%;
+  margin-block: 4px 6px;
+  font-weight: 600;
+}
+
+.universe-overlay[data-motion-paused="true"] .universe-orbit,
+.universe-overlay[data-motion-paused="true"] .universe-node,
+.universe-overlay[data-motion-paused="true"] .universe-orb,
+html[data-visible="false"] .universe-orbit,
+html[data-visible="false"] .universe-node,
+html[data-visible="false"] .universe-orb {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .universe-orbit,
+  .universe-node,
+  .universe-orb,
+  .universe-wave-rim,
+  .universe-bubble[data-popping="true"] .universe-orb-shell {
+    animation: none !important;
+  }
+  .universe-close,
+  .universe-orb-shell {
+    transition: none;
+  }
+}
+
+@media (max-width: 660px), (max-height: 560px) {
+  .universe-stage {
+    --stage-span: min(390px, 78vw, 72dvh);
+    --orbit-radius: calc(var(--stage-span) * 0.365);
+    --bubble-size: clamp(64px, calc(var(--stage-span) * 0.22), 88px);
+  }
+  .universe-caption {
+    padding: 2px 7px;
+  }
+}

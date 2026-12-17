@@ -66,7 +66,7 @@ html[data-visible=false] .scenery .bubbles i {animation-play-state:paused}
       }
       & .vista .transport-buttons button:enabled:active {transform:translateY(2px) scale(.96)}
       & .vista :is(.transport-buttons,#library-tools,.library-nav) button:enabled {
-        transition:transform 105ms ease-out,opacity 130ms,color 150ms,filter 165ms ease-out;
+        transition:transform 105ms ease-out,opacity 130ms,color 150ms;
       }
       & .vista :is(.transport-buttons,#library-tools,.library-nav) button:enabled:is(:hover,:focus-visible):not(:active) {
         filter:brightness(calc(1 + var(--aero-shine)*.002)) drop-shadow(0 0 3px rgb(131 242 255 / calc(var(--aero-edge)*.007)));

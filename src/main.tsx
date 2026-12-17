@@ -20,6 +20,7 @@ import './ui/catalog-surfaces.css';
 import './ui/studio.css';
 import './ui/eq.css';
 import './ui/motion.css';
+import './ui/atmosphere-universe.css';
 import {useVista} from './ui/Vista';
 import {AtmosphereBackdrop} from './atmospheres/Backdrop';
 import {WindowBar} from './WindowBar';
@@ -31,11 +32,13 @@ import {Visualizer} from './Visualizer';
 import {PlayerLayout} from './ui/PlayerLayout';
 import {AudioOutput, NowPlaying, PlaybackControls} from './ui/PlaybackView';
 import {EqSettings} from './ui/EqSettings';
+import {AtmosphereUniverse} from './ui/AtmosphereUniverse';
 
 function App(){
   const {manifest,variants}=useAtmosphere();
   const vista=useVista();
   const settingsDialog=useRef<HTMLDialogElement>(null);
+  const [universeOpen,setUniverseOpen]=useState(false);
   const [libraryTools,setLibraryTools]=useState<HTMLDivElement|null>(null);
   const [visualSettings,setVisualSettings]=useState<HTMLDivElement|null>(null);
   const [,updateLanguage]=useState(0);useEffect(()=>{const update=()=>updateLanguage(v=>v+1);window.addEventListener('language-change',update);return()=>window.removeEventListener('language-change',update)},[]);
@@ -93,6 +96,7 @@ function App(){
       brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small>{manifest.layout.preset==='cybercore' && <b className="model-plate">{manifest.identity.name}</b>}</div>,
       libraryTools:<div id="library-tools" ref={setLibraryTools}/>,
       settings:<ThemeSettings dialog={settingsDialog} installUpdate={installUpdate} paused={!!frame.minimized} visualRef={setVisualSettings}
+        onOpenUniverse={()=>setUniverseOpen(true)}
         audio={<><label>{tr("Устройство вывода")}<select aria-label={tr("Устройство вывода")} disabled={busy} value={output} onFocus={()=>void refreshDevices()}
           onChange={e=>{const id=e.target.value;void act(async()=>{const next=await invoke<Frame>("set_output",{id});localStorage.setItem("blindfold.output",id);setOutput(id);return next})}}>
           <option value="">{tr("Системное устройство")}</option><option value="wasapi-exclusive">WASAPI Exclusive · 24/96</option>{devices.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><EqSettings value={eq} overload={eqOverload} onChange={next=>void updateEq(next)}/></>}/>,
@@ -109,6 +113,10 @@ function App(){
         onStep={step} onPlayPause={()=>act(()=>player.control(frame.playing?'pause':'play'))} onStop={()=>act(()=>player.control('stop'))}
         onSeek={seek=>act(()=>player.control({seek}))}/>,
       audioOutput:<AudioOutput frame={frame} busy={busy} split={manifest.layout.preset==='cybercore'} onVolume={value=>act(()=>player.control({volume:value/100}))}/>,
+    }}/>
+    <AtmosphereUniverse open={universeOpen} motionPaused={!!frame.minimized} onClose={()=>{
+      setUniverseOpen(false);
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>('.settings-launch')?.focus());
     }}/>
   </>;
 }

@@ -44,28 +44,32 @@
   --bf-base:#047264;
   --bf-film:radial-gradient(ellipse at 72% 136%,#55ffbb,transparent 64%),linear-gradient(#28c0c977,#034b685c);
 }
-[data-bf-material="liquid-chrome"] {
+html[data-surface=cybercore] [data-bf-material="liquid-chrome"] {
   --bf-base:#99aac0;
-  --bf-film:linear-gradient(#fff,#576781 7%,#182a47 10%,#d7e3f5 14%,#fff 23%,#8c9ab2 48%,#17253f 52%,#435676 65%,white 89%,#687790 95%,#172438);
-  --bf-shine:linear-gradient(108deg,#04183555,transparent 15%,rgb(255 255 255 / var(--bf-reflection)) 22%,transparent 28%,#04152644 45%,transparent 56%,rgb(255 255 255 / var(--bf-reflection)) 74%,transparent 84%);
+  --bf-film:url('../assets/cyber/liquid-chrome-film.png') 0 0 / 100% 100% no-repeat;
+  --bf-shine:url('../assets/cyber/liquid-chrome-shine.png') 0 0 / 100% 100% no-repeat;
 }
-[data-bf-material="brushed-titanium"] {
+html[data-surface=cybercore] [data-bf-material="brushed-titanium"] {
   --bf-base:#8291a8;
-  --bf-film:linear-gradient(109deg,#20293655,#fff9 25%,#16253744 55%,#fffd 85%,#44526244);
+  --bf-film:url('../assets/cyber/brushed-titanium.png') 0 0 / 100% 100% no-repeat;
 }
-[data-bf-material="cobalt-polycarbonate"] {
+html[data-surface=cybercore] [data-bf-material="cobalt-polycarbonate"] {
   --bf-base:#031677;
-  --bf-film:radial-gradient(ellipse at 50% 110%,#048fff,transparent 58%),linear-gradient(#097eff88,#0621a688 45%,#00144488 48%,#094bff88);
+  --bf-film:url('../assets/cyber/cobalt-poly.png') 0 0 / 100% 100% no-repeat;
 }
-[data-bf-material="digital-lcd"] {
+html[data-surface=cybercore] [data-bf-material="digital-lcd"] {
   --bf-base:#020c29;
-  --bf-film:radial-gradient(ellipse at bottom,#084cca77,transparent 80%);
-  --bf-grain:repeating-linear-gradient(rgb(105 208 255 / var(--bf-texture)) 0,transparent 1px 4px);
+  --bf-film:url('../assets/cyber/orbital-lcd-shine.png') 0 0 / 100% 100% no-repeat;
+  --bf-grain:url('../assets/cyber/scan4-lcd.png') repeat;
 }
-[data-bf-material="mechanical-metal"] {
+html[data-surface=cybercore] [data-bf-material="mechanical-metal"] {
   --bf-base:#7b8ca3;
-  --bf-film:conic-gradient(from 16deg,#677990,#fff,#8293a9,#d9e3ef,#536379,#fff,#8596af,#fff,#677990);
-  --bf-grain:repeating-radial-gradient(circle,rgb(255 255 255 / var(--bf-texture)) 0,transparent 1px 3px);
+  --bf-film:url('../assets/cyber/mechanical-metal.png') 0 0 / 100% 100% no-repeat;
+  --bf-grain:url('../assets/cyber/rings.png') 0 0 / 100% 100% no-repeat;
+}
+:where(html[data-surface=cybercore]) [data-bf-material] {
+  --bf-shine:url('../assets/cyber/orbital-cap-shine.png') 0 0 / 100% 100% no-repeat;
+  --bf-grain:url('../assets/cyber/scan3.png') repeat;
 }
 [data-bf-material][data-bf-blur="true"] {backdrop-filter:blur(var(--bf-blur))}
 [data-bf-material][data-bf-effects="off"] {
@@ -84,7 +88,7 @@ html[data-bf-native="fallback"][data-surface="aero"] {
 .bf-bridge {position:relative;isolation:isolate}
 .bf-bridge::before {
   content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:url('/art/material-bridge.svg') center/100% 100% no-repeat;
+  background:url('../assets/cyber/material-bridge.png') center/100% 100% no-repeat;
 }
 .bf-bridge[data-bf-effects="off"]::before {display:none}
 @media (prefers-reduced-motion:reduce) {

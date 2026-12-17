@@ -1,7 +1,6 @@
 /* Each grid item stays under its original React parent during a theme change. */
 html[data-surface=cybercore] .shell.cyber-layout {
-  --rail: linear-gradient(113deg, transparent 9%, #ffffffb3 22%, transparent 33% 65%, #e8f4ff99 79%, transparent 90%),
-    linear-gradient(178deg,#eef3fb,#8795ab 40%,#626f85 47%,#cbd4e2 65%,#8c99ac);
+  --rail: url('../assets/cyber/rail.png') 0 0 / 100% 100% no-repeat;
   display: grid;
   grid-template-columns: clamp(148px,18vw,232px) minmax(0,1fr) calc(var(--panel-width,38%) - 13%) clamp(215px,24vw,326px);
   grid-template-rows: 45px clamp(130px,21vh,191px) 35px 66px auto minmax(0,1fr) auto;
@@ -20,8 +19,7 @@ html[data-surface=cybercore] .shell.cyber-layout {
 }
 .cyber-layout > header::before {
   grid-area:1/1/2/-1;border-radius:14px 14px 30px 9px;
-  background:linear-gradient(112deg, transparent 20%, #f9fcffcc 34%, transparent 42% 76%, #f7fbffa6 86%, transparent),
-    linear-gradient(174deg,#eef3fb,#a9b5c6 44%,#56657e 56%,#c2ccda 73%,#e0e6f0);
+  background:url('../assets/cyber/header-fallback.png') 0 0 / 100% 100% no-repeat;
 }
 .cyber-layout > header .brand {
   grid-area:1/1/2/4; display:grid; grid-template-columns:auto auto 1fr;
@@ -41,7 +39,7 @@ html[data-surface=cybercore] .shell.cyber-layout {
 .cyber-layout > header .window-controls {grid-area:1/4;justify-self:end;align-self:center;margin-right:12px}
 .cyber-layout .now-playing::before {
   grid-area:2/2/4/-1; border-radius:38px 13px 18px 13px;
-  background:radial-gradient(ellipse at 42% 0%,#224a985c,transparent 58%),var(--cyber-lcd);
+  background:var(--cyber-lcd);
   border:3px ridge #99acca;
   box-shadow:inset 3px 4px 12px #010519, inset 0 -2px 4px #3873dd,0 1px 2px #10192a;
 }

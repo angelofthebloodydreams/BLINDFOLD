@@ -329,5 +329,8 @@
   "Сбросить EQ": "Reset EQ",
   "Ошибка состояния EQ": "EQ state error",
   "preamp_db вне допустимого диапазона": "preamp_db out of allowed range",
-  "Усиление полосы EQ вне допустимого диапазона": "EQ band gain out of allowed range"
+  "Усиление полосы EQ вне допустимого диапазона": "EQ band gain out of allowed range",
+  "Вселенная атмосфер": "Atmosphere Universe",
+  "Активна": "Active",
+  "Нажмите на пузырь, чтобы сменить атмосферу": "Click a bubble to switch atmosphere"
 }

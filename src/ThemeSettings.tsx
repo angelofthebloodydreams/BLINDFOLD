@@ -9,7 +9,7 @@ import {useAppearanceSettings,useAtmosphere} from './atmospheres/Provider';
 import {cybercoreId} from './atmospheres/overrides';
 import {CybercoreStudio} from './ui/CybercoreStudio';
 
-export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{installUpdate:(version:string)=>Promise<void>;paused:boolean;audio:React.ReactNode;visualRef:(node:HTMLDivElement|null)=>void;dialog:RefObject<HTMLDialogElement|null>}){
+export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog,onOpenUniverse}:{installUpdate:(version:string)=>Promise<void>;paused:boolean;audio:React.ReactNode;visualRef:(node:HTMLDivElement|null)=>void;dialog:RefObject<HTMLDialogElement|null>;onOpenUniverse?:()=>void}){
   const [tab,setTab]=useState("Оформление");
   const active=useAtmosphere();
   const {select,update,reset,transitions,setTransitions,error:appearanceError}=useAppearanceSettings();
@@ -31,6 +31,7 @@ export function ThemeSettings({audio,installUpdate,paused,visualRef,dialog}:{ins
   return <dialog ref={dialog} id="player-settings" className="theme-dialog player-settings" aria-label={tr("Настройки")} data-variant={active.variants.settings} onClose={()=>setResetTarget(null)}><div className="settings-heading"><h2>{tr("Настройки")}</h2><button aria-label={tr("Закрыть")} onClick={()=>dialog.current?.close()}>×</button></div><div className="settings-tabs">{["Оформление","Звук","Визуализатор","Обновления"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{tr(t)}</button>)}</div><section hidden={tab!=="Оформление"}>
       <label>{tr("Атмосфера")}<select value={activeId} onChange={e=>{setResetTarget(null);select(e.target.value)}}>
         {Array.from(registry.values(), ({identity})=><option key={identity.id} value={identity.id}>{identity.name}</option>)}</select></label>
+      <button type="button" className="universe-entry" onClick={()=>{dialog.current?.close();onOpenUniverse?.()}}>{tr("Вселенная атмосфер")}</button>
       <label>{tr("Плавные переходы")}<input type="checkbox" checked={transitions}
         onChange={event=>setTransitions(event.target.checked)}/></label>
 
