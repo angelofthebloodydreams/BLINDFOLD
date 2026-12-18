@@ -233,6 +233,14 @@ html[data-theme] .universe-overlay button.universe-bubble:focus-visible {
   --motif-soft: rgba(218, 226, 235, 0.52);
 }
 
+.universe-bubble[data-atmosphere="tracker-94"] .universe-orb {
+  --glass-a: rgba(111, 141, 173, 0.48);
+  --glass-b: rgba(28, 34, 46, 0.56);
+  --glass-rim: rgba(188, 208, 232, 0.84);
+  --motif-main: #dbe8f7;
+  --motif-soft: rgba(142, 178, 216, 0.55);
+}
+
 .universe-bubble[data-atmosphere="custom"] .universe-orb {
   --glass-a: rgba(216, 146, 255, 0.46);
   --glass-b: rgba(104, 214, 202, 0.3);

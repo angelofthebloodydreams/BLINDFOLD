@@ -22,6 +22,7 @@ import './ui/eq.css';
 import './ui/motion.css';
 import './ui/atmosphere-universe.css';
 import './ui/blindfold-mode.css';
+import './ui/tracker-layout.css';
 import {useVista} from './ui/Vista';
 import {AtmosphereBackdrop} from './atmospheres/Backdrop';
 import {WindowBar} from './WindowBar';
@@ -211,7 +212,7 @@ function App(){
         onControlsFocusChange={setControlsFocused}
       />}
       status={alert&&<aside role="alert">{errorText(alert)}</aside>} slots={{
-      brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small>{manifest.layout.preset==='cybercore' && <b className="model-plate">{manifest.identity.name}</b>}</div>,
+      brand:<div className="brand" data-tauri-drag-region><img src="/art/brand-dark.svg" alt="BLINDFOLD"/><small>Close your eyes. Open your ears.</small>{(manifest.layout.preset==='cybercore'||manifest.layout.preset==='tracker94') && <b className="model-plate">{manifest.identity.name}</b>}</div>,
       libraryTools:<div id="library-tools" ref={setLibraryTools}/>,
       settings:<ThemeSettings dialog={settingsDialog} installUpdate={installUpdate} paused={!!frame.minimized} visualRef={setVisualSettings}
         onOpenUniverse={()=>setUniverseOpen(true)}
@@ -220,7 +221,7 @@ function App(){
           <option value="">{tr("Системное устройство")}</option><option value="wasapi-exclusive">WASAPI Exclusive · 24/96</option>{devices.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><EqSettings value={eq} overload={eqOverload} onChange={next=>void updateEq(next)}/></>}/>,
       openFile:<div className="header-actions"><button type="button" className="blindfold-launch" onClick={enterBlindfold}>Blindfold Mode</button><button disabled={busy} onClick={()=>manual(player.open)}>{tr("＋ Открыть файл")}</button></div>,
       windowControls:<WindowBar variant={variants.windowControls}/>,
-      library:<Library toolbarHost={libraryTools} queuePanel={manifest.layout.preset==='cybercore'} busy={busy} current={id??null} minimized={!!frame.minimized}
+      library:<Library toolbarHost={libraryTools} queuePanel={manifest.layout.preset==='cybercore'||manifest.layout.preset==='tracker94'} trackerMode={manifest.layout.preset==='tracker94'} busy={busy} current={id??null} minimized={!!frame.minimized}
         variants={variants} locale={language()} onOpenSettings={openLibrarySettings} onPlay={playLibraryTrack}/>,
       divider:<Divider vista={!!vista}/>,
       visualizer:<Visualizer minimized={!shouldPollVisualizer({mode:blindfold,minimized:!!frame.minimized,visualizerOff:false})} settingsHost={visualSettings} coverId={frame.cover??null} playing={frame.playing} track={t?.name??""}/>,

@@ -64,6 +64,23 @@ function BubbleMotif({id, clipId}: {id: string; clipId: string}) {
           <rect className="universe-motif-soft-fill" x="69" y="75" width="15" height="3.2" rx="0.8"/>
         </g>
       );
+    case 'tracker-94':
+      return (
+        <g clipPath={`url(#${clipId})`}>
+          <rect x="16" y="28" width="88" height="64" rx="5" fill="#13171f" fillOpacity="0.92" stroke="#8eb2d8" strokeOpacity="0.72" strokeWidth="1.4"/>
+          <rect x="20" y="34" width="80" height="14" rx="2" fill="#273549"/>
+          <line x1="20" y1="49" x2="100" y2="49" stroke="#2b3240" strokeWidth="1"/>
+          <line x1="20" y1="64" x2="100" y2="64" stroke="#2b3240" strokeWidth="1"/>
+          <text x="26" y="45" fill="#eef4fb" fontFamily="Consolas, monospace" fontSize="11" fontWeight="700">01 C-4</text>
+          <text x="26" y="60" fill="#7c8da4" fontFamily="Consolas, monospace" fontSize="11" fontWeight="700">02 ...</text>
+          <text x="26" y="75" fill="#b5c4d6" fontFamily="Consolas, monospace" fontSize="11" fontWeight="700">03 G-4</text>
+          <rect x="26" y="83" width="11" height="4" fill="#d96b73"/>
+          <rect x="40" y="81" width="11" height="6" fill="#d8be62"/>
+          <rect x="54" y="79" width="11" height="8" fill="#6ec27e"/>
+          <rect x="68" y="82" width="11" height="5" fill="#56b7c7"/>
+          <rect x="82" y="84" width="11" height="3" fill="#a57cd6"/>
+        </g>
+      );
     case 'custom':
       return (
         <g clipPath={`url(#${clipId})`}>

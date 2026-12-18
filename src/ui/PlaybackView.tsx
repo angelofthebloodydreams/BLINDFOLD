@@ -26,8 +26,8 @@ export function NowPlaying({frame,album,favorite,onFavorite,artVariant,infoVaria
   return <div className="now-playing">
     <Cover id={frame.cover??null} variant={artVariant}/>
     <div data-variant={infoVariant}>
-      <strong title={infoVariant==='CYBERCORE'||infoVariant==='Aero'?title:undefined}>{title}</strong>
-      <small title={infoVariant==='CYBERCORE'||infoVariant==='Aero'?detail:undefined}>{detail}</small>
+      <strong title={infoVariant==='CYBERCORE'||infoVariant==='Aero'||infoVariant==='TRACKER94'?title:undefined}>{title}</strong>
+      <small title={infoVariant==='CYBERCORE'||infoVariant==='Aero'||infoVariant==='TRACKER94'?detail:undefined}>{detail}</small>
     </div>
     <button disabled={!frame.library_id} title={tr("Избранное")} aria-pressed={favorite} onClick={onFavorite}>{favorite?'♥':'♡'}</button>
   </div>;

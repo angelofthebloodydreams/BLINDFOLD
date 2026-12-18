@@ -1,6 +1,7 @@
 import {PlaylistActions,usePlaylistSelection,type PlaylistAction} from './PlaylistSelection';
 import {SearchFilters,searchSpec,type Filters,type SearchSpec,type SearchSort} from './SearchFilters';
 import {NavIcon} from "./NavIcon";
+import {computeTrackerNavSplit} from './ui/trackerNav';
 import {ProgressBar} from './ui/ProgressBar';
 import {errorText,language,tr} from './language';
 import {createPortal} from 'react-dom';
@@ -105,9 +106,9 @@ function ScanStatus({state, cancelling, minimized, onCancel}: {
   </div>;
 }
 
-function QueuePanel({revision, count, current, busy, open, onPlay}: {
+function QueuePanel({revision, count, current, busy, open, onPlay, trackerMode}: {
   revision:number; count:number; current:number|null; busy:boolean; open:()=>void;
-  onPlay:(track:LibraryTrack, view:PlaybackView)=>void;
+  onPlay:(track:LibraryTrack, view:PlaybackView)=>void; trackerMode?:boolean;
 }) {
   const [rows,setRows]=useState<LibraryTrack[]>([]);
   const [error,setError]=useState('');
@@ -122,9 +123,9 @@ function QueuePanel({revision, count, current, busy, open, onPlay}: {
     <button className="queue-heading" onClick={open}>{tr('Очередь')} · {count}<span aria-hidden="true"> ↗</span></button>
     {error && <p role="alert">{errorText(error)}</p>}
     {count===0 && !error && <p>{tr('Список пока пуст.')}</p>}
-    <ol>{rows.map((track,index)=><li key={track.id}><button disabled={busy} title={track.title} aria-current={current===track.id || undefined}
-      onClick={()=>onPlay(track,{list:1,query:'',sort:'title',album:null})}>
-      <span>{String(index+1).padStart(2,'0')}</span><strong>{track.title}</strong><time>{formatTime(track.duration)}</time>
+    <ol>{rows.map((track,index)=><li key={track.id}><button type="button" aria-disabled={busy || undefined} title={track.title} aria-current={current===track.id ? 'true' : undefined}
+      onClick={()=>{if(!busy)onPlay(track,{list:1,query:'',sort:'title',album:null})}}>
+      <span className="queue-index" aria-hidden="true">{trackerMode && current===track.id ? '▶' : String(index+1).padStart(2,'0')}</span><strong>{track.title}</strong><time>{formatTime(track.duration)}</time>
     </button></li>)}</ol>
   </section>;
 }
@@ -159,11 +160,19 @@ function dateGroup(seconds:number|null|undefined, locale:string) {
   return seconds==null?tr('Дата добавления неизвестна'):new Date(seconds*1000).toLocaleDateString(locale,{dateStyle:'long'});
 }
 
-export const Library=memo(function Library({onPlay, busy, current, minimized, toolbarHost, variants, onOpenSettings, queuePanel, locale}: {
+export const Library=memo(function Library({onPlay, busy, current, minimized, toolbarHost, variants, onOpenSettings, queuePanel, trackerMode=false, locale}: {
   onPlay: (track: LibraryTrack, view:PlaybackView) => void; busy: boolean; current: number | null; minimized: boolean;
-  toolbarHost: HTMLDivElement|null; variants: ComponentVariants; onOpenSettings:()=>void; queuePanel:boolean; locale:string;
+  toolbarHost: HTMLDivElement|null; variants: ComponentVariants; onOpenSettings:()=>void; queuePanel:boolean; trackerMode?:boolean; locale:string;
 }) {
   const [route,setRoute]=useState<Route>({kind:'albums',scope:{}});
+  const [trackerPane,setTrackerPane]=useState<'library'|'queue'>('library');
+  const navRef=useRef<HTMLElement>(null);
+  const probeRef=useRef<HTMLDivElement>(null);
+  const moreBtnRef=useRef<HTMLButtonElement>(null);
+  const moreMenuRef=useRef<HTMLDivElement>(null);
+  const [moreOpen,setMoreOpen]=useState(false);
+  const [morePos,setMorePos]=useState<{top:number;right:number}>({top:0,right:8});
+  const [visibleNavCount,setVisibleNavCount]=useState<number>(Infinity);
   const [history,setHistory]=useState<HistoryFrame[]>([]);
   const [recording,setRecording]=useState(()=>localStorage.getItem('blindfold.history')!=='off');
   const [confirmClear,setConfirmClear]=useState(false);
@@ -392,6 +401,7 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
     if(section.current)section.current.scrollTop=0;
   }
   function navigate(next:ViewKind){
+    setTrackerPane('library');
     setRoute({kind:next,scope:{}});
     setHistory([]);
     setList(null);
@@ -401,6 +411,7 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
     resetPage();
   }
   function openGroup(kind:GroupKind, group:CatalogGroup){
+    setTrackerPane('library');
     const next={...scope};
     if(kind==='artists')next.artist=group.key;
     if(kind==='genres')next.genre=group.key;
@@ -412,6 +423,7 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
     resetPage();
   }
   function openFolder(next:FolderRow) {
+    setTrackerPane('library');
     setHistory(previous=>[...previous,{route,query,sort,page,top:section.current?.scrollTop??0}]);
     setRoute({kind:'folders',folder:next,scope:{folder_root:scope.folder_root??next.path,folder:next.file?undefined:next.path,recursive:scope.recursive}});
     setQuery('');
@@ -450,6 +462,7 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
   function openList(id:number) {
     navigate('tracks');
     setList(id);
+    setTrackerPane(id===1?'queue':'library');
   }
   function playView(search:string, order:Sort):PlaybackView {
     return {album:null,query:search,sort:order,list,scope,search:searching?spec:undefined};
@@ -467,13 +480,98 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
   const latest=useRef(baseKey);
   useLayoutEffect(()=>{latest.current=baseKey},[baseKey]);
   const empty=visible && !visible.groups.length && !visible.tracks.length && !visible.folders.length;
+  const queueCount=lists.find(item=>item.id===1)?.count??0;
+  const activePane:'library'|'queue'=list===1?'queue':trackerPane;
+  const navItems=useMemo(()=>{
+    type IconName = Parameters<typeof NavIcon>[0]['name'];
+    return [
+      ...(['albums','tracks','artists','genres','folders','history','recent','search'] as const).map(item=>({
+        key:'sec-'+item,section:item as ViewKind|undefined,icon:item as IconName,label:tr(sections[item]),active:list===null&&rootKind===item,
+        title:undefined as string|undefined,onClick:()=>navigate(item),
+      })),
+      ...lists.map(item=>({
+        key:'list-'+item.id,section:undefined as ViewKind|undefined,icon:(item.id===1?'queue':item.id===2?'heart':'list') as IconName,
+        label:`${item.id<=2?tr(item.name):item.name} · ${item.count}`,active:list===item.id,
+        title:queuePanel?(item.id<=2?tr(item.name):item.name):undefined,onClick:()=>openList(item.id),
+      })),
+      {key:'add-playlist',section:undefined as ViewKind|undefined,icon:'add' as IconName,label:tr('Плейлисты'),active:false,title:undefined as string|undefined,onClick:()=>{setDraft('');setCreating(prev=>!prev)}},
+    ];
+  },[list,rootKind,lists,queuePanel,userLocale]);
+  useLayoutEffect(()=>{
+    if(!trackerMode){setVisibleNavCount(Infinity);setMoreOpen(false);return}
+    const measure=()=>{
+      const nav=navRef.current,probe=probeRef.current;
+      if(!nav||!probe)return;
+      const items=Array.from(probe.querySelectorAll<HTMLElement>('[data-probe-item]'));
+      const moreProbe=probe.querySelector<HTMLElement>('[data-probe-more]');
+      const settingsProbe=probe.querySelector<HTMLElement>('[data-probe-settings]');
+      const style=getComputedStyle(nav);
+      const pad=(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0);
+      const gap=parseFloat(style.columnGap||style.gap)||3;
+      const settingsW=(settingsProbe?.getBoundingClientRect().width??90)+gap+4;
+      const moreW=moreProbe?.getBoundingClientRect().width??78;
+      const available=Math.max(0,nav.clientWidth-pad-settingsW);
+      const widths=items.map(el=>el.getBoundingClientRect().width);
+      const next=computeTrackerNavSplit(widths,available,moreW,gap);
+      setVisibleNavCount(prev=>prev===next?prev:next);
+      if(next>=items.length)setMoreOpen(false);
+    };
+    measure();
+    const ro=new ResizeObserver(measure);
+    if(navRef.current)ro.observe(navRef.current);
+    return ()=>ro.disconnect();
+  },[trackerMode,navItems]);
+  useEffect(()=>{
+    if(!moreOpen)return;
+    const onPointer=(e:globalThis.PointerEvent)=>{
+      const t=e.target as Node|null;
+      if(moreMenuRef.current?.contains(t)||moreBtnRef.current?.contains(t))return;
+      setMoreOpen(false);
+    };
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setMoreOpen(false);moreBtnRef.current?.focus()}
+    };
+    const onResize=()=>setMoreOpen(false);
+    window.addEventListener('pointerdown',onPointer,true);
+    window.addEventListener('keydown',onKey,true);
+    window.addEventListener('resize',onResize);
+    return ()=>{
+      window.removeEventListener('pointerdown',onPointer,true);
+      window.removeEventListener('keydown',onKey,true);
+      window.removeEventListener('resize',onResize);
+    };
+  },[moreOpen]);
+  const visibleItems=trackerMode?navItems.slice(0,visibleNavCount):navItems;
+  const overflowItems=trackerMode?navItems.slice(visibleNavCount):[];
+  const overflowHasActive=overflowItems.some(item=>item.active);
   useEffect(()=>{const sync=()=>{setPage(0);setRevision(v=>v+1)};window.addEventListener('lists-changed',sync);return()=>window.removeEventListener('lists-changed',sync)},[]);
-  return <div className="library-layout">
-    <nav className="library-nav" aria-label={tr("Медиатека")} data-variant={variants.navigation}>
-      {(['albums','tracks','artists','genres','folders','history','recent','search'] as const).map(item=><button key={item} data-section={item}
-        aria-pressed={list===null && rootKind===item} onClick={()=>navigate(item)}><NavIcon name={item}/>{tr(sections[item])}</button>)}
-      {lists.map(item=><button key={item.id} title={queuePanel?(item.id<=2?tr(item.name):item.name):undefined} aria-pressed={list===item.id} onClick={()=>openList(item.id)}><NavIcon name={item.id===1?"queue":item.id===2?"heart":"list"}/>{item.id<=2?tr(item.name):item.name} · {item.count}</button>)}
-      <button onClick={()=>{setDraft('');setCreating(!creating)}}><NavIcon name="add"/>{tr("Плейлисты")}</button>
+  return <div className="library-layout" data-tracker-pane={trackerMode?activePane:undefined}>
+    {trackerMode && <div className="tracker-pane-tabs" role="tablist" aria-label={tr('Панели трекера')}>
+      <button type="button" role="tab" aria-selected={activePane==='library'} onClick={()=>{setTrackerPane('library');if(list===1)navigate('albums')}}>{tr('Медиатека')}</button>
+      <button type="button" role="tab" aria-selected={activePane==='queue'} onClick={()=>setTrackerPane('queue')}>{tr('Очередь')} · {queueCount}</button>
+    </div>}
+    <nav ref={navRef} className="library-nav" aria-label={tr("Медиатека")} data-variant={variants.navigation}>
+      {visibleItems.map(item=><button key={item.key} data-section={item.section} title={item.title}
+        aria-pressed={item.key==='add-playlist'?undefined:item.active} onClick={item.onClick}><NavIcon name={item.icon}/>{item.label}</button>)}
+      {trackerMode && overflowItems.length>0 && <button ref={moreBtnRef} type="button" className="tracker-more-btn"
+        aria-haspopup="menu" aria-expanded={moreOpen} aria-label={tr('Дополнительные разделы')}
+        data-has-active={overflowHasActive||undefined}
+        onClick={()=>{
+          if(moreOpen){setMoreOpen(false);return}
+          const r=moreBtnRef.current?.getBoundingClientRect();
+          if(r)setMorePos({top:Math.round(r.bottom+2),right:Math.max(6,Math.round(window.innerWidth-r.right))});
+          setMoreOpen(true);
+          requestAnimationFrame(()=>moreMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus());
+        }}
+        onKeyDown={e=>{
+          if(e.key==='ArrowDown'){
+            e.preventDefault();
+            const r=moreBtnRef.current?.getBoundingClientRect();
+            if(r)setMorePos({top:Math.round(r.bottom+2),right:Math.max(6,Math.round(window.innerWidth-r.right))});
+            setMoreOpen(true);
+            requestAnimationFrame(()=>moreMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus());
+          }
+        }}>{tr('Ещё')} ({overflowItems.length}) ▾</button>}
       {creating && <dialog className="theme-dialog playlist-dialog" ref={node=>{playlistDialog.current=node;if(node&&!node.open)node.showModal()}} aria-labelledby="playlist-heading" onClose={()=>setCreating(false)}>
         <form noValidate onSubmit={async e=>{e.preventDefault();const name=draft.trim();if(name && await edit({create:name}))playlistDialog.current?.close()}}>
           <h2 id="playlist-heading">{tr("Новый плейлист")}</h2>
@@ -481,7 +579,23 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
           {error&&<small role="alert">{errorText(error)}</small>}
           <div><button type="button" disabled={playlistBusy} onClick={()=>void importPlaylist()}>{tr("Импорт M3U/M3U8")}</button><button type="button" onClick={()=>playlistDialog.current?.close()}>{tr("Отмена")}</button><button disabled={!draft.trim()}>{tr("Создать")}</button></div>
         </form></dialog>}
-    <button className="settings-launch" onClick={onOpenSettings}><NavIcon name="settings"/>{tr("Настройки")}</button></nav>
+    <button className="settings-launch" onClick={onOpenSettings}><NavIcon name="settings"/>{tr("Настройки")}</button>
+    {trackerMode && <div ref={probeRef} className="tracker-nav-probe" aria-hidden="true">
+      {navItems.map(item=><span key={item.key} data-probe-item=""><NavIcon name={item.icon}/>{item.label}</span>)}
+      <span data-probe-more="">{tr('Ещё')} ({navItems.length}) ▾</span>
+      <span data-probe-settings=""><NavIcon name="settings"/>{tr("Настройки")}</span>
+    </div>}</nav>
+    {trackerMode && moreOpen && overflowItems.length>0 && createPortal(<div ref={moreMenuRef} className="tracker-more-menu" role="menu" aria-label={tr('Дополнительные разделы')}
+      style={{top:morePos.top+'px',right:morePos.right+'px'}}
+      onKeyDown={e=>{
+        const items=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+        const idx=items.indexOf(document.activeElement as HTMLButtonElement);
+        if(e.key==='ArrowDown'){e.preventDefault();items[(idx+1)%items.length]?.focus()}
+        else if(e.key==='ArrowUp'){e.preventDefault();items[(idx-1+items.length)%items.length]?.focus()}
+      }}>
+      {overflowItems.map(item=><button key={item.key} type="button" role="menuitem" data-section={item.section} aria-pressed={item.key==='add-playlist'?undefined:item.active}
+        onClick={()=>{setMoreOpen(false);item.onClick();requestAnimationFrame(()=>moreBtnRef.current?.focus())}}><NavIcon name={item.icon}/>{item.label}</button>)}
+    </div>,document.body)}
     <section ref={section} data-result-key={resultKey} className="library-content" aria-label={tr("Музыкальная коллекция")}
       data-variant={list===1?variants.playbackQueue:variants.musicLibrary}
       tabIndex={0} aria-busy={!visible&&!loadError}
@@ -654,8 +768,8 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
           {personal&&<input className="playlist-check" type="checkbox" checked={selection.selected(track.id)}
             onClick={event=>selection.choose(track.id,event,true)} onChange={()=>{}}
             aria-label={tr('Выделить трек')+': '+track.title}/>}
-          <button type="button" title={track.title} disabled={busy} aria-current={current === track.id ? 'true' : undefined} onClick={event => {if(personal&&(event.ctrlKey||event.metaKey||event.shiftKey))selection.choose(track.id,event);else onPlay(track,playView(query,activeSort));}}>
-            <span aria-hidden="true">▶</span>
+          <button type="button" title={track.title} aria-disabled={busy || undefined} aria-current={current === track.id ? 'true' : undefined} onClick={event => {if(busy)return;if(personal&&(event.ctrlKey||event.metaKey||event.shiftKey))selection.choose(track.id,event);else onPlay(track,playView(query,activeSort));}}>
+            <span className="track-index" aria-hidden="true">{trackerMode && current !== track.id ? String(index+1).padStart(2,'0') : '▶'}</span>
             <span><strong>{track.title}</strong><small>{[track.artist, track.album, track.genre, track.year, track.played_at===undefined?null:new Date(track.played_at*1000).toLocaleTimeString(language(),{hour:'2-digit',minute:'2-digit'})].filter(Boolean).join(' · ')}</small></span>
             <span>{track.duration > 0 ? formatTime(track.duration) : '—'}</span>
           </button>
@@ -669,7 +783,7 @@ export const Library=memo(function Library({onPlay, busy, current, minimized, to
       </ul>}
       <div ref={sentinel} aria-hidden="true"/>
     </section>
-    {queuePanel && list!==1 && <QueuePanel revision={revision} count={lists.find(item=>item.id===1)?.count??0}
-      current={current} busy={busy} onPlay={onPlay} open={()=>openList(1)}/>}
+    {queuePanel && list!==1 && <QueuePanel revision={revision} count={queueCount}
+      current={current} busy={busy} trackerMode={trackerMode} onPlay={onPlay} open={()=>openList(1)}/>}
   </div>;
 });

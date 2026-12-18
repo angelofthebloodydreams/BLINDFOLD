@@ -198,7 +198,7 @@ test('cybercore selects a separate grid with stable slot parents and ordering', 
   assert.notEqual(cyber.className,player.className);
   assert.deepEqual(cyber.regions,player.regions);
   for (const [id,manifest] of registry) {
-    assert.equal(manifest.layout.preset,id==='cybercore'?'cybercore':'player');
+    assert.equal(manifest.layout.preset,id==='cybercore'?'cybercore':id==='tracker-94'?'tracker94':'player');
   }
   assert.strictEqual(resolveLayout('Cybercore'),player);
 });
@@ -266,7 +266,7 @@ test('0.1.2 seeds independent ASCII profiles and preserves legacy files and sett
 });
 
 test('CYBERCORE is the fifth atmosphere and defaults to COBALT SPECTRUM', () => {
-  assert.deepEqual([...registry.keys()], ['default','aero','terminal','custom','cybercore']);
+  assert.deepEqual([...registry.keys()], ['default','aero','terminal','custom','cybercore','tracker-94']);
   const active = resolveAtmosphere({activeId:'cybercore',custom:{}});
   const {manifest, tokens} = active;
   assert.ok(validManifest(manifest));
@@ -421,7 +421,7 @@ test('all material presets are bounded and optional on v2 only', () => {
   const withSurfaces = m => ({...m,materials:{...m.materials,surfaces:materials}});
   assert.ok(validManifest(withSurfaces(aeroFile)));
   assert.equal(validManifest(withSurfaces(lookup('default'))),false);
-  assert.equal(registry.size,5);
+  assert.equal(registry.size,6);
   for (const id of Object.keys(materials)) assert.equal(materialProps(id)['data-bf-material'],id);
 });
 test('surface declarations reject unregistered names, CSS and damaged values', () => {

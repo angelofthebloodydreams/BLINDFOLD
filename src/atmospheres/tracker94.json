@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "identity": {"id": "tracker-94", "name": "TRACKER ’94"},
+  "palette": {
+    "surface": "#1c2028",
+    "ink": "#b5c4d6",
+    "accent": "#6f8dad",
+    "ascii": "#9eb8d6",
+    "rim": "#3b4250"
+  },
+  "materials": {"surfaceStyle": "tracker94", "chrome": "none", "opacity": 100},
+  "geometry": {"frameRadius": 2, "displayRadius": 2},
+  "typography": {"font": "Consolas", "settingsTitleSize": 18, "settingsTitleWeight": 600},
+  "components": {"variant": "TRACKER94"},
+  "motion": {"preset": "theme-css", "progressMs": 100, "progressEasing": "linear"},
+  "layout": {"preset": "tracker94"},
+  "visualizer": {"mode": "Spectrum", "cellSize": 8, "palette": "rainbow"},
+  "window": {"effect": "none"}
+}

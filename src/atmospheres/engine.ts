@@ -3,6 +3,7 @@ import {modes, type Mode} from '../scenes';
 import {colorKeys, fonts, isColor, isPercent, names, presets, type Name, type Palette} from '../themes';
 import aero from './aero.json';
 import cybercore from './cybercore.json';
+import tracker94 from './tracker94.json';
 import {componentAreas, isComponentVariant, isLayoutPreset, resolveComponentVariants, type ComponentVariant, type ComponentVariants, type LayoutPreset} from '../ui/layouts';
 import {wallpaperRanges, type WallpaperTokens} from './wallpaper';
 
@@ -25,7 +26,7 @@ type DesignTokens = {
   palette: LegacyManifest['palette'] & {rim?: string; sceneryAccent?: string};
   materials: LegacyManifest['materials'] & {
     surfaces?: MaterialOverrides;
-    glassBlur?: number; chrome?: 'none' | 'aero' | 'liquid'; surfaceStyle?: 'neutral' | 'aero' | 'cybercore'; wallpaper?: WallpaperTokens;
+    glassBlur?: number; chrome?: 'none' | 'aero' | 'liquid'; surfaceStyle?: 'neutral' | 'aero' | 'cybercore' | 'tracker94'; wallpaper?: WallpaperTokens;
   };
   lighting?: {gloss?: number};
   shadows?: {depth?: number};
@@ -33,7 +34,7 @@ type DesignTokens = {
   typography: LegacyManifest['typography'] & {settingsTitleSize?: number; settingsTitleWeight?: 400 | 500 | 600 | 700};
   components: {variant: ComponentVariant; overrides?: Partial<ComponentVariants>};
   motion: LegacyManifest['motion'] & {progressMs?: number; progressEasing?: 'linear' | 'ease-out'; sceneryEffects?: number};
-  visualizer: LegacyManifest['visualizer'] & {cellSize?: number; palette?: 'theme'};
+  visualizer: LegacyManifest['visualizer'] & {cellSize?: number; palette?: 'theme' | 'rainbow'};
 };
 export type Manifest = LegacyManifest | (Omit<LegacyManifest, 'schemaVersion' | keyof DesignTokens>
   & DesignTokens & {schemaVersion: 2});
@@ -68,7 +69,7 @@ export function validManifest(m: unknown): m is Manifest {
     && (materials.background === undefined || member(backgrounds, materials.background))
     && (materials.glassBlur === undefined || integerInRange(materials.glassBlur, 0, 18))
     && (materials.chrome === undefined || member(['none','aero','liquid'], materials.chrome))
-    && (materials.surfaceStyle === undefined || member(['neutral','aero','cybercore'], materials.surfaceStyle))
+    && (materials.surfaceStyle === undefined || member(['neutral','aero','cybercore','tracker94'], materials.surfaceStyle))
     && (materials.surfaces === undefined || validMaterials(materials.surfaces))
     && (materials.wallpaper === undefined || validWallpaper(materials.wallpaper))
     && (lighting === undefined || (fields(lighting, ['gloss']) && (lighting.gloss === undefined || isPercent(lighting.gloss))))
@@ -91,7 +92,7 @@ export function validManifest(m: unknown): m is Manifest {
     && fields(layout, ['preset']) && isLayoutPreset(layout.preset)
     && fields(visualizer, extended ? ['mode','cellSize','palette'] : ['mode']) && (visualizer.mode === undefined || member(modes, visualizer.mode))
     && (visualizer.cellSize === undefined || integerInRange(visualizer.cellSize, 6, 12))
-    && (visualizer.palette === undefined || visualizer.palette === 'theme')
+    && (visualizer.palette === undefined || visualizer.palette === 'theme' || visualizer.palette === 'rainbow')
     && fields(window, ['effect']) && member(['none','acrylic'], window.effect);
 }
 
@@ -117,7 +118,7 @@ const legacyManifests = names.map((name): Manifest => {
   };
 });
 
-export const registry = createRegistry([...legacyManifests, cybercore]);
+export const registry = createRegistry([...legacyManifests, cybercore, tracker94]);
 export function lookup(id: string) {
   return registry.get(id) ?? registry.get(legacyIds.Aero)!;
 }

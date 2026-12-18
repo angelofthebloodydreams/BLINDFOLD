@@ -1,0 +1,1199 @@
+/* TRACKER '94 — graphite 90s tracker layout (scoped strictly to data-surface=tracker94) */
+
+html[data-surface=tracker94],
+html[data-surface=tracker94] body {
+  background: #14171d;
+  color: #b5c4d6;
+  font-family: Consolas, "Lucida Console", monospace;
+}
+
+html[data-surface=tracker94] .shell.tracker-layout {
+  --tr-chassis: #1c2028;
+  --tr-panel: #13161c;
+  --tr-scope: #0f1217;
+  --tr-row-alt: #171b23;
+  --tr-hover: #212835;
+  --tr-active: #273549;
+  --tr-line: #2b3240;
+  --tr-line-soft: #222834;
+  --tr-ink: #b5c4d6;
+  --tr-ink-bright: #eef4fb;
+  --tr-muted: #7c8da4;
+  --tr-steel: #8eb2d8;
+  --tr-btn: #232934;
+  --tr-btn-top: #313a4a;
+  --tr-btn-bot: #101319;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(245px, 0.95fr);
+  grid-template-rows: 34px 136px 34px 34px minmax(0, 1fr) auto;
+  gap: 4px;
+  padding: 5px;
+  height: 100dvh;
+  background: var(--tr-chassis);
+  color: var(--tr-ink);
+  font-family: Consolas, "Lucida Console", monospace;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #303746;
+  isolation: isolate;
+}
+
+.tracker-layout > header,
+.tracker-layout > .workspace,
+.tracker-layout > .dock {
+  display: contents;
+}
+
+/* Header bar (Row 1) */
+.tracker-layout > header::before {
+  content: "";
+  grid-area: 1 / 1 / 2 / -1;
+  background: linear-gradient(#242934, #1b1f27);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tracker-layout > header .brand {
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: start;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 10px;
+  min-width: 0;
+  z-index: 1;
+}
+
+.tracker-layout .brand img {
+  content: url("/art/brand-light.svg");
+  width: 106px;
+  height: 20px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.tracker-layout .brand small {
+  display: none;
+}
+
+.tracker-layout .brand .model-plate {
+  font: 700 11px/1 Consolas, monospace;
+  letter-spacing: 0.14em;
+  color: #cdd9e8;
+  background: #141820;
+  border: 1px solid #394252;
+  border-radius: 2px;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+
+.tracker-layout > header > .header-actions {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: end;
+  align-self: center;
+  margin-right: 102px;
+  gap: 4px;
+  z-index: 2;
+}
+
+.tracker-layout > header > .header-actions > button {
+  height: 24px;
+  padding: 0 8px;
+  font: 600 11px/1 Consolas, monospace;
+  color: var(--tr-ink);
+  background: var(--tr-btn);
+  border: 1px solid;
+  border-color: var(--tr-btn-top) var(--tr-btn-bot) var(--tr-btn-bot) var(--tr-btn-top);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout > header > .header-actions > .blindfold-launch {
+  color: var(--tr-ink-bright);
+  background: #273242;
+}
+
+.tracker-layout > header > .header-actions > button:hover:not(:disabled) {
+  background: #2f3a4b;
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout > header .window-controls {
+  grid-area: 1 / 2 / 2 / 3;
+  justify-self: end;
+  align-self: center;
+  margin-right: 4px;
+  z-index: 2;
+}
+
+.tracker-layout > header .window-controls button {
+  padding: 2px 9px;
+  font: 12px/1 Consolas, monospace;
+  color: var(--tr-ink);
+  border-radius: 2px;
+}
+
+.tracker-layout > header .window-controls button:hover {
+  background: #2c3442 !important;
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout > header .window-controls button:last-child:hover {
+  background: #9f3542 !important;
+  color: #ffffff;
+}
+
+/* Row 2, Col 1: NOW PLAYING Deck */
+.tracker-layout > footer.dock {
+  display: grid !important;
+  grid-area: 2 / 1 / 3 / 2;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 5px 10px;
+  padding: 6px 10px 7px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tr-panel);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 #0a0c10;
+}
+
+.tracker-layout > footer.dock::before {
+  content: "NOW PLAYING";
+  grid-area: 1 / 1 / 2 / 3;
+  font: 700 10px/1 Consolas, monospace;
+  letter-spacing: 0.14em;
+  color: var(--tr-muted);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--tr-line-soft);
+}
+
+.tracker-layout .dock .now-playing {
+  grid-area: 2 / 1 / 3 / 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+
+.tracker-layout .dock .now-playing .cover {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 2px;
+  border: 1px solid var(--tr-line);
+  background: #1a202a;
+  color: var(--tr-muted);
+  box-shadow: none;
+}
+
+.tracker-layout .dock .now-playing > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tracker-layout .dock .now-playing strong {
+  font: 700 14px/1.25 Consolas, monospace;
+  color: var(--tr-ink-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .dock .now-playing small {
+  font: 11px/1.2 Consolas, monospace;
+  color: var(--tr-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .dock .now-playing > button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--tr-ink);
+  background: var(--tr-btn);
+  border: 1px solid;
+  border-color: var(--tr-btn-top) var(--tr-btn-bot) var(--tr-btn-bot) var(--tr-btn-top);
+  border-radius: 2px;
+}
+
+.tracker-layout .dock .now-playing > button[aria-pressed=true] {
+  background: var(--tr-active);
+  color: var(--tr-ink-bright);
+  border-color: var(--tr-steel);
+}
+
+.tracker-layout .dock .deck {
+  display: contents;
+}
+
+.tracker-layout .dock .timeline {
+  grid-area: 3 / 1 / 4 / 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.tracker-layout .dock .timeline span {
+  font: 600 11px/1 Consolas, monospace;
+  color: var(--tr-ink);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.tracker-layout .dock .timeline input[type=range],
+.tracker-layout .audio-output input[type=range] {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(90deg, var(--tr-steel) var(--fill, 0%), #0a0d12 var(--fill, 0%));
+  border: 1px solid var(--tr-line);
+  border-radius: 1px;
+  cursor: pointer;
+}
+
+.tracker-layout .dock .timeline input[type=range]::-webkit-slider-thumb,
+.tracker-layout .audio-output input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 9px;
+  height: 14px;
+  background: #9fb2c9;
+  border: 1px solid #0e1116;
+  border-radius: 1px;
+}
+
+.tracker-layout .dock .transport-buttons {
+  grid-area: 4 / 1 / 5 / 2;
+  justify-content: flex-start;
+  gap: 3px;
+}
+
+.tracker-layout .dock .transport-buttons button {
+  min-width: 28px;
+  min-height: 26px;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--tr-ink);
+  background: var(--tr-btn);
+  border: 1px solid;
+  border-color: var(--tr-btn-top) var(--tr-btn-bot) var(--tr-btn-bot) var(--tr-btn-top);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout .dock .transport-buttons .play {
+  width: 34px;
+  min-width: 34px;
+  background: #2b384b;
+  color: var(--tr-ink-bright);
+  border-color: #4f6482 #0e131b #0e131b #4f6482;
+}
+
+.tracker-layout .dock .transport-buttons button:hover:not(:disabled) {
+  background: #2f3a4b;
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .dock .transport-buttons button[aria-pressed=true] {
+  background: var(--tr-active);
+  color: var(--tr-ink-bright);
+  box-shadow: inset 0 0 0 1px var(--tr-steel);
+}
+
+.tracker-layout .dock .transport-buttons button[aria-pressed=true]::after {
+  display: none;
+}
+
+.tracker-layout .dock .transport-buttons svg {
+  width: 13px;
+  height: 13px;
+}
+
+.tracker-layout .dock .audio-output {
+  grid-area: 4 / 2 / 5 / 3;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tracker-layout .dock .audio-output small {
+  display: none;
+}
+
+.tracker-layout .dock .audio-output small:nth-of-type(1) {
+  display: block;
+  font: 10px/1 Consolas, monospace;
+  color: var(--tr-muted);
+  white-space: nowrap;
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .dock .audio-output .volume-control {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  color: var(--tr-ink);
+}
+
+.tracker-layout .dock .audio-output .volume-control svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tracker-layout .dock .audio-output input[type=range] {
+  width: 72px;
+  flex: none;
+}
+
+/* Row 2, Col 2: Recessed ASCII Spectrum Scope */
+.tracker-layout .workspace .divider {
+  display: none;
+}
+
+.tracker-layout .workspace .visualizer:not(:fullscreen) {
+  grid-area: 2 / 2 / 3 / 3;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 3px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 6px 6px;
+  background: var(--tr-scope);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 #07090d;
+  color: var(--tr-ink);
+  overflow: hidden;
+}
+
+.tracker-layout .workspace .visualizer:not(:fullscreen) > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tracker-layout .visualizer .mode-trigger,
+.tracker-layout .visualizer > div:first-child > button {
+  height: 20px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex: none;
+  font: 600 10px/1 Consolas, monospace;
+  letter-spacing: 0.04em;
+  color: var(--tr-ink);
+  background: #1a1f28;
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout .visualizer > div:first-child > button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tracker-layout .visualizer:not(:fullscreen) canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: unset;
+  background: #0a0d12;
+  border: 1px solid #1e2430;
+}
+
+/* Row 3: Horizontal Navigation Command Strip with overflow menu */
+.tracker-layout .workspace .library-nav {
+  grid-area: 3 / 1 / 4 / -1;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 4px;
+  background: #181c23;
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.tracker-layout .library-nav > button {
+  flex: none;
+  white-space: nowrap;
+  height: 24px;
+  padding: 0 9px;
+  margin: 0;
+  font: 600 11px/1 Consolas, monospace;
+  color: var(--tr-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout .library-nav > .tracker-more-btn {
+  border-color: var(--tr-line);
+  background: #202630;
+  color: var(--tr-ink);
+}
+
+.tracker-layout .library-nav > .tracker-more-btn[data-has-active=true],
+.tracker-layout .library-nav > .tracker-more-btn[aria-expanded=true] {
+  background: var(--tr-active);
+  border-color: var(--tr-steel);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-nav-probe {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.tracker-nav-probe > span {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  font: 600 11px/1 Consolas, monospace;
+  border: 1px solid transparent;
+}
+
+.tracker-nav-probe > [data-probe-settings] {
+  padding-left: 10px;
+}
+
+.tracker-more-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 210px;
+  max-height: 60vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  gap: 2px;
+  background: #1c2028;
+  border: 1px solid #394252;
+  border-radius: 2px;
+  box-shadow: 0 8px 20px #06080ccc;
+}
+
+.tracker-more-menu > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  font: 600 11px/1.2 Consolas, monospace;
+  color: #b5c4d6;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.tracker-more-menu > button .nav-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  opacity: 0.8;
+}
+
+.tracker-more-menu > button:hover,
+.tracker-more-menu > button:focus-visible {
+  background: #212835;
+  border-color: #394252;
+  color: #eef4fb;
+  outline: 2px solid #8eb2d8;
+  outline-offset: -1px;
+}
+
+.tracker-more-menu > button[aria-pressed=true] {
+  background: #273549;
+  border-color: #8eb2d8;
+  color: #eef4fb;
+}
+
+.tracker-layout .library-nav > button .nav-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  opacity: 0.78;
+}
+
+.tracker-layout .library-nav > button:hover {
+  background: var(--tr-hover);
+  border-color: var(--tr-line);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .library-nav > button[aria-pressed=true] {
+  background: var(--tr-active);
+  border-color: var(--tr-steel);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .library-nav > .settings-launch {
+  margin-left: auto;
+  margin-top: 0;
+  border-top: 1px solid transparent;
+  border-left: 1px solid var(--tr-line);
+  padding-left: 10px;
+}
+
+/* Hidden on wide viewports; shown at <= 720px */
+.tracker-layout .tracker-pane-tabs {
+  display: none;
+}
+
+/* Row 4, Col 1: Library Toolbar */
+.tracker-layout #library-tools {
+  grid-area: 4 / 1 / 5 / 2;
+  display: flex;
+  align-items: center;
+  padding: 3px 5px;
+  background: #181c23;
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  min-width: 0;
+}
+
+.tracker-layout #library-tools .library-toolbar {
+  width: 100%;
+  max-width: none;
+  gap: 4px;
+}
+
+.tracker-layout #library-tools input[type=search] {
+  height: 24px;
+  padding: 0 8px;
+  font: 12px Consolas, monospace;
+  color: var(--tr-ink-bright);
+  background: var(--tr-panel);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+}
+
+.tracker-layout #library-tools input[type=search]::placeholder {
+  color: var(--tr-muted);
+}
+
+.tracker-layout #library-tools button {
+  height: 24px;
+  padding: 0 8px;
+  font: 600 11px/1 Consolas, monospace;
+  color: var(--tr-ink);
+  background: var(--tr-btn);
+  border: 1px solid;
+  border-color: var(--tr-btn-top) var(--tr-btn-bot) var(--tr-btn-bot) var(--tr-btn-top);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout #library-tools button:hover:not(:disabled) {
+  background: #2f3a4b;
+  color: var(--tr-ink-bright);
+}
+
+/* Row 5, Col 1: Main Library Table Pane */
+.tracker-layout .library-content {
+  grid-area: 5 / 1 / 6 / 2;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  background: var(--tr-panel);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #364050 transparent;
+  color: var(--tr-ink);
+}
+
+.tracker-layout:not(:has(.queue-monitor)) :is(#library-tools, .library-content) {
+  grid-column: 1 / -1;
+}
+
+.tracker-layout .library-heading {
+  margin-top: 2px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tr-line);
+  gap: 8px;
+}
+
+.tracker-layout .library-heading h1 {
+  font: 700 15px/1.2 Consolas, monospace;
+  letter-spacing: 0.03em;
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .library-heading small {
+  font: 11px/1.3 Consolas, monospace;
+  color: var(--tr-muted);
+}
+
+.tracker-layout .cover {
+  background: #1a202a;
+  color: var(--tr-muted);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout .album-heading .cover {
+  width: 48px;
+  height: 48px;
+  border-radius: 2px;
+  border: 1px solid var(--tr-line);
+}
+
+.tracker-layout .library-heading select,
+.tracker-layout .catalog-actions select,
+.tracker-layout .track-list li > select {
+  font: 11px Consolas, monospace;
+  color: var(--tr-ink);
+  background: var(--tr-btn);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  padding: 3px 5px;
+}
+
+.tracker-layout .catalog-breadcrumbs,
+.tracker-layout .catalog-actions,
+.tracker-layout .list-actions,
+.tracker-layout .catalog-tabs {
+  margin: 0 0 8px;
+  gap: 4px;
+}
+
+.tracker-layout .catalog-breadcrumbs button,
+.tracker-layout .catalog-actions button,
+.tracker-layout .list-actions button,
+.tracker-layout .catalog-tabs button {
+  height: 24px;
+  padding: 0 8px;
+  font: 600 11px/1 Consolas, monospace;
+  color: var(--tr-ink);
+  background: var(--tr-btn);
+  border: 1px solid;
+  border-color: var(--tr-btn-top) var(--tr-btn-bot) var(--tr-btn-bot) var(--tr-btn-top);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.tracker-layout .catalog-breadcrumbs span {
+  font: 700 11px/1 Consolas, monospace;
+  color: var(--tr-ink-bright);
+}
+
+/* Dense tracker catalog rows for albums (instead of big glossy cards) */
+.tracker-layout .album-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border-top: 1px solid var(--tr-line-soft);
+}
+
+.tracker-layout .album-grid .album-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--tr-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tr-ink);
+  text-align: left;
+  transform: none;
+}
+
+.tracker-layout .album-grid .album-card:nth-child(even) {
+  background: var(--tr-row-alt);
+}
+
+.tracker-layout .album-grid .album-card:hover,
+.tracker-layout .album-grid .album-card:focus-visible {
+  background: var(--tr-hover);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .album-grid .album-card .cover {
+  width: 38px;
+  height: 38px;
+  border-radius: 2px;
+  border: 1px solid var(--tr-line);
+  box-shadow: none;
+}
+
+.tracker-layout .album-grid .album-card strong {
+  margin-top: 0;
+  font: 700 12px/1.25 Consolas, monospace;
+  color: var(--tr-ink-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .album-grid .album-card small {
+  font: 11px/1.25 Consolas, monospace;
+  color: var(--tr-muted);
+}
+
+.tracker-layout .catalog-genre-grid .album-card,
+.tracker-layout .catalog-artist-list .album-card,
+.tracker-layout .catalog-folder-list > button {
+  background: var(--tr-row-alt);
+  border: 1px solid var(--tr-line-soft);
+  border-radius: 2px;
+  color: var(--tr-ink);
+  font-family: Consolas, monospace;
+  box-shadow: none;
+}
+
+/* Tabular Track List */
+.tracker-layout .track-list {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--tr-line-soft);
+}
+
+.tracker-layout .track-list li {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  border-bottom: 1px solid var(--tr-line-soft);
+  background: transparent;
+}
+
+.tracker-layout .track-list li:nth-child(even) {
+  background: var(--tr-row-alt);
+}
+
+.tracker-layout .track-list li > button {
+  display: grid;
+  grid-template-columns: 2.6ch minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--tr-ink);
+  text-align: left;
+  font: 12px/1.25 Consolas, monospace;
+}
+
+.tracker-layout .track-list li > button:hover {
+  background: var(--tr-hover);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .track-list li > button[aria-current=true] {
+  background: var(--tr-active);
+  box-shadow: inset 3px 0 0 var(--tr-steel);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .track-list li > button .track-index {
+  width: 2.2ch;
+  text-align: right;
+  color: var(--tr-muted);
+  font: 700 11px/1 Consolas, monospace;
+}
+
+.tracker-layout .track-list li > button[aria-current=true] .track-index {
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .track-list li > button strong {
+  font: 600 12px/1.25 Consolas, monospace;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .track-list li > button small {
+  font: 10px/1.25 Consolas, monospace;
+  color: var(--tr-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .track-list li > button[aria-current=true] small {
+  color: #a4bbd6;
+}
+
+.tracker-layout .track-list li > button > span:last-child {
+  font: 11px/1 Consolas, monospace;
+  color: var(--tr-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker-layout .track-list li > select {
+  width: 40px;
+  height: 24px;
+  margin-right: 4px;
+  padding: 0 2px;
+  text-align: center;
+  flex: none;
+}
+
+/* Rows 4-5, Col 2: Queue Monitor Table */
+.tracker-layout .queue-monitor {
+  grid-area: 4 / 2 / 6 / 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tr-panel);
+  border: 1px solid var(--tr-line);
+  border-radius: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #364050 transparent;
+  color: var(--tr-ink);
+}
+
+.tracker-layout .queue-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  height: 34px;
+  flex: none;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 700 11px/1 Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tr-ink-bright);
+  background: #1a1f27;
+  border: 0;
+  border-bottom: 1px solid var(--tr-line);
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+}
+
+.tracker-layout .queue-heading:hover {
+  background: #232a36;
+}
+
+.tracker-layout .queue-monitor p {
+  margin: 10px;
+  font: 11px/1.4 Consolas, monospace;
+  color: var(--tr-muted);
+}
+
+.tracker-layout .queue-monitor ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracker-layout .queue-monitor li {
+  border-bottom: 1px solid var(--tr-line-soft);
+}
+
+.tracker-layout .queue-monitor li:nth-child(even) {
+  background: var(--tr-row-alt);
+}
+
+.tracker-layout .queue-monitor li button {
+  display: grid;
+  grid-template-columns: 2.2ch minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--tr-ink);
+  font: 12px/1.25 Consolas, monospace;
+  text-align: left;
+}
+
+.tracker-layout .queue-monitor li button:hover {
+  background: var(--tr-hover);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .queue-monitor li button[aria-current=true] {
+  background: var(--tr-active);
+  box-shadow: inset 3px 0 0 var(--tr-steel);
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .queue-monitor .queue-index {
+  font: 700 11px/1 Consolas, monospace;
+  color: var(--tr-muted);
+  text-align: right;
+}
+
+.tracker-layout .queue-monitor li button[aria-current=true] .queue-index {
+  color: var(--tr-ink-bright);
+}
+
+.tracker-layout .queue-monitor strong {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-layout .queue-monitor time {
+  font: 11px/1 Consolas, monospace;
+  color: var(--tr-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker-layout > aside {
+  grid-area: 6 / 1 / 7 / -1;
+  max-height: 52px;
+  overflow: auto;
+  font: 11px Consolas, monospace;
+  color: #f0b2b8;
+  background: #281b1e;
+  border: 1px solid #59333a;
+  padding: 4px 8px;
+}
+
+/* Focus rings — crisp steel-blue outline across all interactive elements */
+html[data-surface=tracker94] :focus-visible {
+  outline: 2px solid #8eb2d8;
+  outline-offset: -1px;
+}
+
+/* Matte graphite Settings & ModePicker dialogs */
+html[data-surface=tracker94] .theme-dialog {
+  background: #1c2028;
+  color: #b5c4d6;
+  border: 1px solid #394252;
+  border-radius: 2px;
+  font-family: Consolas, "Lucida Console", monospace;
+}
+
+html[data-surface=tracker94] .theme-dialog :is(button, select, input) {
+  border-radius: 2px;
+  font-family: Consolas, "Lucida Console", monospace;
+}
+
+html[data-surface=tracker94] .theme-dialog .settings-tabs {
+  border-radius: 2px;
+  border-color: #2b3240;
+  background: #13161c;
+}
+
+html[data-surface=tracker94] .theme-dialog .settings-tabs button[aria-pressed=true] {
+  background: #273549;
+  color: #eef4fb;
+  border-radius: 2px;
+}
+
+/* Compact Layout (<= 720px, including 600x520): Library / Queue Tabs */
+@media (max-width: 720px) {
+  html[data-surface=tracker94] .shell.tracker-layout {
+    grid-template-columns: minmax(0, 1.32fr) minmax(168px, 0.88fr);
+    grid-template-rows: 30px 116px 30px 30px auto minmax(0, 1fr) auto;
+    gap: 3px;
+    padding: 4px;
+  }
+
+  .tracker-layout > header .brand {
+    padding-left: 6px;
+    gap: 6px;
+  }
+
+  .tracker-layout .brand img {
+    width: 82px;
+    height: 18px;
+  }
+
+  .tracker-layout .brand .model-plate {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    padding: 2px 5px;
+  }
+
+  .tracker-layout > header > .header-actions {
+    margin-right: 84px;
+    gap: 3px;
+  }
+
+  .tracker-layout > header > .header-actions > button {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 10px;
+  }
+
+  .tracker-layout > header .window-controls button {
+    padding: 2px 7px;
+  }
+
+  .tracker-layout > footer.dock {
+    padding: 5px 7px 6px;
+    gap: 3px 6px;
+  }
+
+  .tracker-layout .dock .now-playing .cover {
+    width: 34px;
+    height: 34px;
+  }
+
+  .tracker-layout .dock .now-playing strong {
+    font-size: 12px;
+  }
+
+  .tracker-layout .dock .audio-output small:nth-of-type(1) {
+    display: none;
+  }
+
+  .tracker-layout .dock .audio-output input[type=range] {
+    width: 52px;
+  }
+
+  .tracker-layout .dock .transport-buttons button {
+    width: 24px;
+    min-width: 24px;
+    height: 23px;
+    min-height: 23px;
+  }
+
+  .tracker-layout .dock .transport-buttons .play {
+    width: 28px;
+    min-width: 28px;
+  }
+
+  .tracker-layout .library-nav > button {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .tracker-nav-probe > span {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  /* Row 4: Full-width Library / Queue tab switcher */
+  html[data-surface=tracker94] .shell.tracker-layout .tracker-pane-tabs {
+    grid-area: 4 / 1 / 5 / -1;
+    display: flex;
+    gap: 3px;
+    min-width: 0;
+    z-index: 2;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout .tracker-pane-tabs button {
+    flex: 1;
+    height: 100%;
+    padding: 0 8px;
+    font: 700 11px/1 Consolas, monospace;
+    letter-spacing: 0.05em;
+    color: var(--tr-muted);
+    background: #171b22;
+    border: 1px solid var(--tr-line);
+    border-radius: 2px;
+    box-shadow: none;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout .tracker-pane-tabs button[aria-selected=true] {
+    background: var(--tr-active);
+    color: var(--tr-ink-bright);
+    border-color: var(--tr-steel);
+  }
+
+  /* Library tab active */
+  html[data-surface=tracker94] .shell.tracker-layout .workspace:has([data-tracker-pane=library]) .queue-monitor {
+    display: none;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout:has([data-tracker-pane=library]) #library-tools {
+    display: flex;
+    grid-area: 5 / 1 / 6 / -1;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout .workspace:has([data-tracker-pane=library]) .library-content {
+    display: block;
+    grid-area: 6 / 1 / 7 / -1;
+  }
+
+  /* Queue tab active */
+  html[data-surface=tracker94] .shell.tracker-layout:has([data-tracker-pane=queue]):has(.queue-monitor) #library-tools,
+  html[data-surface=tracker94] .shell.tracker-layout .workspace:has([data-tracker-pane=queue]):has(.queue-monitor) .library-content {
+    display: none;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout .workspace:has([data-tracker-pane=queue]) .queue-monitor {
+    display: flex;
+    grid-area: 5 / 1 / 7 / -1;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout:has([data-tracker-pane=queue]):not(:has(.queue-monitor)) #library-tools {
+    display: flex;
+    grid-area: 5 / 1 / 6 / -1;
+  }
+
+  html[data-surface=tracker94] .shell.tracker-layout .workspace:has([data-tracker-pane=queue]):not(:has(.queue-monitor)) .library-content {
+    display: block;
+    grid-area: 6 / 1 / 7 / -1;
+  }
+
+  .tracker-layout > aside {
+    grid-area: 7 / 1 / 8 / -1;
+  }
+}

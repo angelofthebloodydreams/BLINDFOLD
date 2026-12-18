@@ -241,7 +241,7 @@ export function AtmosphereProvider({children}: {children: ReactNode}) {
     [transitions,decorativeMotion,aero,select,finishTransition,update,reset,setTransitions,storageError,windowError]);
   const asciiSettings=useMemo(()=>({
     settings:{...asciiDefaults,mode:active.visualizerMode,cell:active.visualizerCell,
-      palette:active.visualizerPalette==='theme'?'Цвет темы':asciiDefaults.palette,...ascii},
+      palette:active.visualizerPalette==='rainbow'?'Радуга':active.visualizerPalette==='theme'?'Цвет темы':asciiDefaults.palette,...ascii},
     update:(patch:Partial<AsciiSettings>)=>update(activeId,{ascii:patch}),
   }),[activeId,active.visualizerMode,active.visualizerCell,active.visualizerPalette,ascii,update]);
   return <ActiveContext.Provider value={active}>

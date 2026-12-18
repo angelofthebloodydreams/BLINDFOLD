@@ -10,16 +10,18 @@ import {asciiPalettes} from './atmospheres/overrides';
 import {scene,modes,symbols,type Mode,type Frame,type Bitmap} from "./scenes";
 import {cyberGlyphs,cyberInks,cyberScene,isCyberMode,updateCobaltPeaks} from './cyberScenes';
 import {SpectrumSmoother} from './visualSmoothing';
+import {renderTrackerSpectrum,TRACKER_GLYPHS,TRACKER_RAINBOW} from './trackerSpectrum';
 const silentFrame:Frame={spectrum:Array(64).fill(0),wave:Array.from({length:64},()=>[0,0])};
 export function Visualizer({settingsHost,playing,minimized, track,coverId}: {settingsHost:HTMLDivElement|null;playing:boolean; minimized:boolean; track:string;coverId:number|null}) {
   const active=useAtmosphere();
+  const isTracker=active.surfaceStyle==='tracker94';
   const {decorativeMotion}=useAppearanceSettings();
   const {settings:{mode,fps,gain,cell,smooth,glyphs,contrast,invert,original,palette,tint},update}=useAsciiSettings();
   const showCyber=active.manifest.identity.id==='cybercore'||isCyberMode(mode);
   const ornamentalMotion=mode==='ORBITAL SIGNAL'&&decorativeMotion;
   const [cover,setCover]=useState<Bitmap|null>(null);
   const phase=useRef(0);
-  const palettes:Record<string,string[]>={"Океан":["#558cab","#70bfc5","#99dfe1","#c7f5ed","#f4fff9"],"Закат":["#ab658e","#db8eae","#ffbb9a","#ffe3a9","#fff6df"],"Неон":["#977eef","#b582ff","#5cdaff","#68ffe3","#efffb9"],"Свой цвет":[tint]};
+  const palettes:Record<string,string[]>={"Радуга":isTracker?[...TRACKER_RAINBOW]:["#e85d68","#ef954c","#ebd056","#67d478","#4bc9d8","#5b9df0","#b07de8"],"Океан":["#558cab","#70bfc5","#99dfe1","#c7f5ed","#f4fff9"],"Закат":["#ab658e","#db8eae","#ffbb9a","#ffe3a9","#fff6df"],"Неон":["#977eef","#b582ff","#5cdaff","#68ffe3","#efffb9"],"Свой цвет":[tint]};
   useEffect(()=>{
     let active=true;setCover(null);
     if(mode==="Album ASCII"&&coverId!==null){
@@ -64,7 +66,9 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
     const classic = glyphs === ".:-=+*#%@" || !glyphs;
     const cyber = isCyberMode(mode);
     let alphabet = glyphs;
+    const trackerSpec = isTracker && mode === 'Spectrum';
     if (classic && cyber) alphabet = cyberGlyphs[mode];
+    if (classic && trackerSpec) alphabet = TRACKER_GLYPHS;
     if (classic && mode === "Terrain") alphabet = "/─\\";
     if (classic && mode === "Matrix") alphabet = "0123456789ABCDEF";
     const chars=symbols(alphabet);
@@ -82,15 +86,19 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.globalAlpha=1;
       ctx.clearRect(0,0,width,height);
-      const frame=last.current??(track||cyber||mode==='Ocean'||mode==='Album ASCII'?silentFrame:null);
+      const frame=last.current??(track||cyber||trackerSpec||mode==='Ocean'||mode==='Album ASCII'?silentFrame:null);
       if(!frame) return;
       const pitch=cyber?Math.max(cell*.82,width/144):mode==='Ocean'?cell*.60:cell;
-      const rowPitch=cyber?pitch*1.14:pitch*1.6;
-      ctx.fillStyle=getComputedStyle(el).getPropertyValue('--ascii').trim() || '#e6fffc';ctx.font=(pitch*1.5)+'px Consolas, monospace';
+      const rowPitch=cyber?pitch*1.14:trackerSpec?Math.max(7,Math.round(pitch*1.15)):pitch*1.6;
+      ctx.fillStyle=getComputedStyle(el).getPropertyValue('--ascii').trim() || '#e6fffc';ctx.font=(pitch*(trackerSpec?1.25:1.5))+'px Consolas, monospace';
       const columns=Math.max(1,Math.floor(width/pitch)), rows=Math.max(1,Math.floor(height/rowPitch));
       const colors=cyber&&palette==='Цвет темы'?cyberInks[mode]:palettes[palette]??[String(ctx.fillStyle)];
-      const key=[scale,pitch,...colors].join("|");
+      const key=[scale,pitch,rowPitch,...colors].join("|");
       if(key!==atlasKey){paint=glyphRenderer(ctx,chars,colors,pitch,scale,rowPitch);atlasKey=key}
+      if(trackerSpec){
+        renderTrackerSpectrum(ctx,width,height,pitch,frame.spectrum,paint);
+        return;
+      }
       if(cyber){
         ctx.translate((width-columns*pitch)/2,(height-rows*rowPitch)/2);
         cyberScene(mode,columns,rows,frame,peaks,ornamentalMotion&&!reducedMotion.matches?phase.current:0,paint);
@@ -122,7 +130,8 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
         for(let y=0;y<rows;y++){
           const level=(rows-y-0.5)/rows;
           if(mode==='Spectrum' && level<=band){
-            paint(x,y,level);
+            if(palette==='Радуга') paint(x,y,0.5+0.5*level,level,columns>1?x/(columns-1):0);
+            else paint(x,y,level);
           }else if(mode==='Waveform' && level>=(1+low)/2-0.5/rows && level<=(1+high)/2+0.5/rows){
             paint(x,y,Math.abs(level*2-1));
           }
@@ -153,7 +162,7 @@ export function Visualizer({settingsHost,playing,minimized, track,coverId}: {set
     drawLoop.current={draw,visibility};
     draw();void tick();
     return ()=>{active=false;clearTimeout(timer);drawLoop.current=null};
-  },[minimized,mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original,ornamentalMotion]);
+  },[minimized,mode,playing,track,fps,gain,smooth,glyphs,cell,cover,palette,tint,contrast,invert,original,ornamentalMotion,isTracker]);
   return <section className="visualizer" ref={panel} data-off={mode==='Выкл'} data-variant={active.variants.visualizer}>
     <div><ModePicker mode={mode} cyber={showCyber} select={mode=>update({mode})}/><button disabled={mode==='Выкл'} aria-label={tr("Полный экран")} onClick={()=>{
       const action=document.fullscreenElement?document.exitFullscreen():panel.current?.requestFullscreen();

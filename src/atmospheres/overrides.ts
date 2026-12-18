@@ -53,7 +53,7 @@ export function readCybercoreOverrides(value:unknown):Partial<CybercoreAppearanc
   return result;
 }
 
-export const asciiPalettes = ['Цвет темы','Океан','Закат','Неон','Свой цвет'] as const;
+export const asciiPalettes = ['Цвет темы','Радуга','Океан','Закат','Неон','Свой цвет'] as const;
 const asciiRanges = {
   fps:[8,40], gain:[0.5,2], cell:[6,12], smooth:[0,0.85], contrast:[0.5,2], invert:[0,1], original:[0,1],
 } as const;

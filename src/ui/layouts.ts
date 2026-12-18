@@ -1,6 +1,6 @@
 import {names} from '../themes';
 
-const componentVariantNames = [...names, 'CYBERCORE'] as const;
+const componentVariantNames = [...names, 'CYBERCORE', 'TRACKER94'] as const;
 export type ComponentVariant = typeof componentVariantNames[number];
 
 export function isComponentVariant(value: unknown): value is ComponentVariant {
@@ -20,6 +20,7 @@ type Layout = {className: string; regions: {[R in Region]: readonly (typeof play
 const layouts = {
   player: {className: 'shell redesigned', regions: playerRegions},
   cybercore: {className: 'shell redesigned cyber-layout', regions: playerRegions},
+  tracker94: {className: 'shell redesigned tracker-layout', regions: playerRegions},
 } as const satisfies Record<string, Layout>;
 export type LayoutPreset = keyof typeof layouts;
 
