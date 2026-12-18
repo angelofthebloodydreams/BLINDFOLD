@@ -332,5 +332,11 @@
   "Усиление полосы EQ вне допустимого диапазона": "EQ band gain out of allowed range",
   "Вселенная атмосфер": "Atmosphere Universe",
   "Активна": "Active",
-  "Нажмите на пузырь, чтобы сменить атмосферу": "Click a bubble to switch atmosphere"
+  "Нажмите на пузырь, чтобы сменить атмосферу": "Click a bubble to switch atmosphere",
+  "Только звук": "Audio only",
+  "Выйти из Blindfold Mode": "Exit Blindfold Mode",
+  "Выйти": "Exit",
+  "Вернуться к сцене": "Back to stage",
+  "В медиатеку": "Back to library",
+  "Тихая сцена": "Quiet stage"
 }

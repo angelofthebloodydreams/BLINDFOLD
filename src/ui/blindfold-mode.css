@@ -1,0 +1,422 @@
+/* Header entry button group across all atmospheres */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  z-index: 2;
+}
+.header-actions > button {
+  white-space: nowrap;
+}
+.blindfold-launch {
+  font-weight: 600;
+}
+
+/* AERO header positioning (matches vista.css openFile slot) */
+html[data-surface=aero] .shell.redesigned.vista > header > .header-actions {
+  grid-area: 1/1/2/-1;
+  justify-self: end;
+  align-self: center;
+  margin-right: 139px;
+}
+html[data-surface=aero] .shell.redesigned.vista > header > .header-actions > button {
+  height: 29px;
+  min-width: 29px;
+  padding: 2px 10px;
+  font-size: 13px;
+  color: #113e5f;
+  border: 0;
+  box-shadow: var(--edge-lit);
+  background: var(--pearl);
+  border-radius: 6px;
+}
+html[data-surface=aero] .shell.redesigned.vista > header > .header-actions > button:hover:not(:disabled) {
+  background: var(--select);
+}
+html[data-surface=aero] .shell.redesigned.vista > header > .header-actions > .blindfold-launch {
+  background: linear-gradient(#e7fbff, #9be4f8 46%, #45b7dc 51%, #9eeaf6);
+  color: #062f4b;
+}
+
+/* CYBERCORE header positioning (matches cyber-layout.css openFile slot) */
+html[data-surface=cybercore] .shell.cyber-layout > header > .header-actions {
+  grid-area: 1/3/2/-1;
+  justify-self: end;
+  align-self: center;
+  margin-right: 112px;
+  z-index: 2;
+}
+html[data-surface=cybercore] .shell.cyber-layout > header > .header-actions > .blindfold-launch {
+  background: var(--cyber-cobalt);
+  color: #e9f4ff;
+  border-color: #7da6e8;
+}
+
+/* Compact header fit at 600x520 */
+@media (max-width: 780px) {
+  html[data-surface=aero] .shell.redesigned.vista > header > .header-actions {
+    margin-right: 110px;
+    gap: 4px;
+  }
+  html[data-surface=aero] .shell.redesigned.vista > header > .header-actions > button {
+    font-size: 11px;
+    height: 23px;
+    padding: 2px 6px;
+  }
+  html[data-surface=cybercore] .shell.cyber-layout > header > .header-actions {
+    margin-right: 92px;
+    gap: 4px;
+  }
+  html[data-surface=cybercore] .shell.cyber-layout > header > .header-actions > button {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+}
+
+/* Quiet Stage — hides library, nav, queue, dock & chrome while keeping React state mounted */
+main[data-blindfold=stage] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  gap: 14px !important;
+  padding: 16px 20px 18px !important;
+  height: 100dvh !important;
+  position: relative;
+  isolation: isolate;
+}
+
+main[data-blindfold=stage] > header > :not(.window-controls),
+main[data-blindfold=stage] > .workspace > :not(.visualizer),
+main[data-blindfold=stage] > .dock,
+main[data-blindfold=stage] > .vista-layers,
+main[data-blindfold=stage] > .orbital-layers,
+main[data-blindfold=stage] .visualizer > div:first-child {
+  display: none !important;
+}
+
+main[data-blindfold=stage] > header {
+  display: block !important;
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 25;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: auto;
+}
+main[data-blindfold=stage] > header .window-controls {
+  display: flex !important;
+  margin: 0 !important;
+}
+main[data-blindfold=stage] > header::before {
+  display: none !important;
+}
+main[data-blindfold=stage] > .workspace {
+  display: contents !important;
+}
+main[data-blindfold=stage] > .workspace > .visualizer:not(:fullscreen) {
+  grid-area: 1 / 1 / 2 / 2 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 18px 20px !important;
+  display: grid !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  overflow: hidden !important;
+  border-radius: 16px !important;
+}
+main[data-blindfold=stage] .visualizer:not(:fullscreen) canvas {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* Atmosphere character in Quiet Stage */
+html[data-surface=aero] main[data-blindfold=stage] {
+  background: radial-gradient(ellipse 70% 25% at 25% 0%, #c8f5ff52, transparent),
+    linear-gradient(160deg, #0b4a6e94, #032238c9 55%, #064457b0) !important;
+  border-radius: var(--token-frame-radius, 16px);
+}
+html[data-surface=aero] main[data-blindfold=stage] > .workspace > .visualizer:not(:fullscreen) {
+  background: radial-gradient(ellipse 80% 42% at 30% -8%, #b9f4ff40, transparent),
+    linear-gradient(#063f63a8, #021d33c4 62%, #053e52a6) !important;
+  border: 1px solid #d4f8ff7d !important;
+  box-shadow: inset 0 1px 0 #ffffffa6, inset 0 -10px 26px #48d9e82e, 0 14px 36px #011c305e !important;
+  backdrop-filter: blur(calc(var(--aero-glass, 14) * 1px));
+}
+
+html[data-surface=cybercore] main[data-blindfold=stage] {
+  background: var(--token-polish), var(--token-chrome) !important;
+  border: 1px solid #596c87;
+}
+html[data-surface=cybercore] main[data-blindfold=stage] > .workspace > .visualizer:not(:fullscreen) {
+  background: var(--cyber-lcd) !important;
+  border: 3px ridge #99acca !important;
+  box-shadow: var(--cyber-recess), 0 4px 16px #020c207a !important;
+}
+
+/* Quiet caption + auto-hiding compact control bar */
+.blindfold-stage-chrome {
+  grid-area: 2 / 1 / 3 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 2px 4px;
+}
+
+.blindfold-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.blindfold-caption .cover {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px #00122866, 0 0 0 1px #e4f8ff66;
+}
+.blindfold-caption .cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.blindfold-caption-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.blindfold-caption-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blindfold-caption-copy small {
+  font-size: 13px;
+  opacity: 0.84;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-surface=aero] .blindfold-caption-copy {
+  color: #f0fbff;
+  text-shadow: 0 1px 4px #021c30aa;
+}
+html[data-surface=cybercore] .blindfold-caption {
+  background: var(--cyber-lcd);
+  border: 2px ridge #9fb2d1;
+  box-shadow: var(--cyber-recess), 0 4px 12px #020c2055;
+  border-radius: 12px;
+  padding: 5px 14px 5px 5px;
+  max-width: min(100%, 520px);
+}
+html[data-surface=cybercore] .blindfold-caption-copy {
+  color: #eef6ff;
+  font-family: Consolas, monospace;
+}
+html[data-surface=cybercore] .blindfold-caption-copy strong {
+  color: #eef6ff;
+  text-shadow: 0 1px 2px #020b1f;
+}
+html[data-surface=cybercore] .blindfold-caption-copy small {
+  color: #bdd8ff;
+  opacity: 0.95;
+}
+
+.blindfold-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transition: opacity 160ms ease-out;
+}
+.blindfold-bar[data-hidden=true]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-surface=aero] .blindfold-bar {
+  background: linear-gradient(#e7fbff45, #0a406088 52%, #05263fa8);
+  border: 1px solid #d4f7ff7a;
+  box-shadow: inset 0 1px 0 #ffffff85, 0 6px 18px #01182952;
+  color: #eefbff;
+}
+html[data-surface=aero] .blindfold-bar button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #eefbff;
+  box-shadow: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+html[data-surface=aero] .blindfold-bar button:hover:not(:disabled) {
+  background: #e6fbff2b;
+  border-color: #d6f9ff7a;
+}
+
+html[data-surface=cybercore] .blindfold-bar {
+  background: var(--cyber-lcd);
+  border: 2px ridge #9fb2d1;
+  box-shadow: var(--cyber-recess), 0 4px 12px #020c2055;
+  color: #dceeff;
+}
+html[data-surface=cybercore] .blindfold-bar button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #dceeff;
+  box-shadow: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font: 12px Consolas, monospace;
+}
+html[data-surface=cybercore] .blindfold-bar button:hover:not(:disabled) {
+  background: var(--cyber-cobalt);
+  border-color: #7ca6eb;
+}
+
+.blindfold-bar button:focus-visible {
+  outline: 2px solid #8beeff;
+  outline-offset: 1px;
+}
+.blindfold-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.blindfold-transport,
+.blindfold-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.blindfold-transport button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0 !important;
+}
+.blindfold-play {
+  width: 36px !important;
+  height: 36px !important;
+}
+.blindfold-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.blindfold-volume input[type=range] {
+  width: 82px;
+  accent-color: #65ddff;
+}
+
+/* Audio-only pure blackout screen */
+main[data-blindfold=audio-only] > :not(.blindfold-blackout) {
+  visibility: hidden;
+}
+.blindfold-blackout {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 28px;
+}
+.blindfold-blackout-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #141414;
+  border: 1px solid #303030;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+.blindfold-blackout[data-controls-visible=true] .blindfold-blackout-bar,
+.blindfold-blackout-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.blindfold-blackout-bar button {
+  background: transparent;
+  color: #cfcfcf;
+  border: 1px solid #3b3b3b;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.blindfold-blackout-bar button:hover,
+.blindfold-blackout-bar button:focus-visible {
+  color: #ffffff;
+  border-color: #777777;
+  background: #242424;
+  outline: 2px solid #888888;
+  outline-offset: 2px;
+}
+
+/* Compact 600x520 stage layout */
+@media (max-width: 680px), (max-height: 560px) {
+  main[data-blindfold=stage] {
+    padding: 12px 12px 12px !important;
+    gap: 10px !important;
+  }
+  main[data-blindfold=stage] > .workspace > .visualizer:not(:fullscreen) {
+    padding: 10px 12px !important;
+  }
+  .blindfold-stage-chrome {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .blindfold-caption .cover {
+    width: 40px;
+    height: 40px;
+  }
+  .blindfold-caption-copy strong {
+    font-size: 14px;
+  }
+  .blindfold-caption-copy small {
+    font-size: 12px;
+  }
+  .blindfold-bar {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 5px 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .blindfold-volume input[type=range] {
+    width: 64px;
+  }
+}
+
+/* Reduced motion: instant transitions everywhere in Blindfold Mode */
+@media (prefers-reduced-motion: reduce) {
+  .blindfold-bar,
+  .blindfold-blackout-bar {
+    transition: none !important;
+    animation: none !important;
+  }
+}
